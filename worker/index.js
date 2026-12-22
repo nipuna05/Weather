@@ -322,6 +322,12 @@ export default {
       if (!covered.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
       return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, alerts, updated: new Date().toISOString() }, req, env, 180)
     }
+    if (u.pathname === '/whereami') {
+      // Approximate place of the visitor, from the network location Cloudflare already computes for every request (no third party, nothing stored).
+      const c = req.cf || {}, la = Number(c.latitude), lo = Number(c.longitude)
+      const body = Number.isFinite(la) && Number.isFinite(lo) ? { status: 'ok', lat: la, lon: lo, city: c.city || null, region: c.region || null, country: c.country || null } : { status: 'unknown' }
+      return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', ...cors(req, env) } })
+    }
     if (u.pathname === '/lk') {
       try { return json(await sriLanka(), req, env, 300) } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
     }

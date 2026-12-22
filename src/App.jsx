@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
@@ -17,6 +17,7 @@ import SavedPlaces from './components/SavedPlaces'
 import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
 import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
+import { guessFromNetwork } from './lib/whereami'
 import { LEVELS, areaGeometry, citiesIn, guessCityFromTimeZone, levelOf, nearestCity, pathOfCity } from './lib/places'
 import { fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
 import Browser from './components/Browser'
@@ -43,15 +44,19 @@ const DEFAULT = CITIES.find((c) => c.city === 'Colombo')
 // A shared link wins over the saved place; it may also carry a language and a tab.
 const SHARED = parseUrl()
 if (SHARED.lang) setLang(SHARED.lang)
+let FIRST_VISIT = false // true when nobody has chosen a place yet (no shared link, nothing saved): the start place is only a guess
 function initialScope() {
   if (SHARED.scope) return SHARED.scope
   try { const s = JSON.parse(localStorage.getItem('scope')); if (s?.type === 'city' && s.loc) return s; if (s?.type === 'area' && Array.isArray(s.path)) return s } catch { /* ignore */ }
+  FIRST_VISIT = true
   return { type: 'city', loc: guessCityFromTimeZone() ?? DEFAULT }
 }
 
 export default function App() {
   const lang = useLang()
   const [scope, setScope] = useState(initialScope)
+  const [guessed, setGuessed] = useState(FIRST_VISIT) // the place on screen is an automatic guess, not a choice
+  const guessedRef = useRef(FIRST_VISIT)
   const [tab, setTab] = useState(() => ((scope.type === 'city' ? CITY_TABS : AREA_TABS).includes(SHARED.tab) ? SHARED.tab : scope.type === 'city' ? 'forecast' : 'overview'))
   const [share, setShare] = useState(null)
   const [range, setRange] = useState('72h')
@@ -73,7 +78,13 @@ export default function App() {
   const tabs = isCity ? CITY_TABS : AREA_TABS
   const activeTab = tabs.includes(tab) ? tab : tabs[0]
 
+  // First visit: replace the time-zone guess with a better one from the network (skipped as soon as the user picks a place)
+  useEffect(() => {
+    if (!guessedRef.current) return
+    guessFromNetwork().then((l) => { if (l && guessedRef.current) setScope({ type: 'city', loc: l }) }).catch(() => {})
+  }, [])
   const go = (s) => {
+    guessedRef.current = false; setGuessed(false)
     setScope(s); localStorage.setItem('scope', JSON.stringify(s)); setTab(s.type === 'city' ? 'forecast' : 'overview'); setMapFocus(null)
     if (s.type === 'city') { const v = JSON.parse(localStorage.getItem('views') || '{}'); v[s.loc.id] = (v[s.loc.id] || 0) + 1; localStorage.setItem('views', JSON.stringify(v)) }
   }
@@ -166,6 +177,9 @@ export default function App() {
       </header>
 
       <Browser path={isCity ? (loc.continent ? path : []) : scope.path} current={loc} onPath={(p) => go({ type: 'area', path: p })} onCity={pickCity} onLocate={onLocate} />
+      {guessed && isCity && (
+        <div className="hint"><span>{t('ar.autoHint', { place: loc.city })}</span><button className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => onLocate(p.coords.latitude, p.coords.longitude))}>{t('ar.exact')}</button></div>
+      )}
       <SavedPlaces current={isCity ? loc : null} onPick={(p) => go({ type: 'city', loc: p })} />
       <GlobalUrgent center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
       <Banner msgs={urgentLocal} label={label} onView={() => setTab('news')} />

@@ -135,6 +135,8 @@ export default {
 "ar.now":"Now",
 "ar.avg":"Average now",
 "ar.useLoc":"📍 Use my location",
+"ar.autoHint":"Starting place estimated from your network: {place}. Not right? Search above, or use your exact location.",
+"ar.exact":"📍 Use exact location",
 "ar.locFail":"Could not get your location.",
 "ar.news":"Messages for this area",
 "news.area":"Within about {km} km of this area",
