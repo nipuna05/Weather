@@ -12,7 +12,7 @@ export default function GlobalUrgent({ center, label, tick, onShowMap }) {
   if (!raw) return null
   if (!items.length) return <div className="urgent quiet">🌍 {t('gu.none')}</div>
   const row = (u) => (
-    <span key={u.id} className={'u-item s' + u.sev}>{u.icon} <b>{u.title}</b>{u.d != null && <i> · {t('gu.away', { d: Math.round(u.d).toLocaleString(), place: label })}</i>}</span>
+    <span key={u.id} className={'u-item s' + u.sev}>{u.icon} <b>{u.title}</b>{u.where && <> — {u.where}</>}{u.d != null && <i> ({t('gu.away', { d: Math.round(u.d).toLocaleString(), place: label })})</i>}</span>
   )
   return (
     <section className="urgent" aria-label={t('gu.title')}>
@@ -26,8 +26,8 @@ export default function GlobalUrgent({ center, label, tick, onShowMap }) {
           <p className="muted small">{t('gu.criteria')}</p>
           {items.map((u) => (
             <div key={u.id} className={'u-row s' + u.sev}>
-              <div><b>{u.icon} {u.title}</b>{u.text && <div className="small">{u.text}</div>}
-                <small className="muted">{u.src} · {ago(u.time)}{u.d != null ? ' · ' + t('gu.away', { d: Math.round(u.d).toLocaleString(), place: label }) : ''}</small></div>
+              <div><b>{u.icon} {u.title}</b>{u.where && <> — <b>{u.where}</b></>}{u.d != null && <> ({t('gu.away', { d: Math.round(u.d).toLocaleString(), place: label })})</>}{u.text && <div className="small">{u.text}</div>}
+                <small className="muted">{u.src} · {ago(u.time)}</small></div>
               <div className="u-act">
                 <button className="chip" onClick={() => { onShowMap(u); setOpen(false) }}>🗺️ {t('gu.map')}</button>
                 {u.url && <a className="chip" href={u.url} target="_blank" rel="noreferrer">↗</a>}

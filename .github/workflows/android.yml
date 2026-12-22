@@ -13,6 +13,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run build && npx cap sync android
+        env:
+          VITE_METEOALARM_PROXY_URL: ${{ vars.METEOALARM_PROXY_URL }}
       - run: ./gradlew assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,21 @@
+{
+  "latest": { "version": "1.1.0", "apk": "https://github.com/nipuna05/Weather/releases/latest/download/skypulse.apk" },
+  "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-22",
+      "title": { "en": "Europe warnings and an Updates tab", "si": "යුරෝපා අනතුරු ඇඟවීම් සහ යාවත්කාලීන ටැබය", "ta": "ஐரோப்பிய எச்சரிக்கைகள் மற்றும் புதுப்பிப்புகள் தாவல்" },
+      "notes": {
+        "en": ["Official MeteoAlarm warnings for about 37 European countries (when the proxy is connected).", "New Updates tab in the mobile app: what's new in each version and an update prompt.", "Install chooser and share options for Android, iOS and Windows."],
+        "si": ["යුරෝපීය රටවල් 37ක් පමණ සඳහා නිල MeteoAlarm අනතුරු ඇඟවීම් (ප්‍රොක්සිය සම්බන්ධ වූ විට).", "ජංගම යෙදුමේ නව යාවත්කාලීන ටැබය: සෑම අනුවාදයකම නව දේ සහ යාවත්කාලීන කිරීමේ දැනුම්දීම."],
+        "ta": ["சுமார் 37 ஐரோப்பிய நாடுகளுக்கான அதிகாரப்பூர்வ MeteoAlarm எச்சரிக்கைகள் (ப்ராக்ஸி இணைக்கப்பட்டால்).", "மொபைல் செயலியில் புதிய புதுப்பிப்புகள் தாவல்: ஒவ்வொரு பதிப்பிலும் புதியவை மற்றும் புதுப்பிப்பு அறிவிப்பு."]
+      }
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-20",
+      "title": { "en": "First release" },
+      "notes": { "en": ["Live weather, forecasts, maps, history and source comparison.", "Warnings for the US, Canada and Norway, plus global hazards and earthquakes.", "English, Sinhala and Tamil."] }
+    }
+  ]
+}

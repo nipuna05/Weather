@@ -13,6 +13,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_METEOALARM_PROXY_URL: ${{ vars.METEOALARM_PROXY_URL }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

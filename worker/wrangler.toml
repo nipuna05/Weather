@@ -1,0 +1,7 @@
+name = "skypulse-meteoalarm"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Comma separated list of sites allowed to call the proxy. "*" allows any site.
+ALLOWED_ORIGINS = "https://nipuna05.github.io,http://localhost:5173,http://localhost:4173,https://localhost,capacitor://localhost"

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 
+// "Title — where it affects (distance from the viewed place)"
+const bracket = (m, label) => (m.d != null ? ` (${t('gu.away', { d: Math.round(m.d).toLocaleString(), place: label })})` : m.kind === 'official' && !m.weak ? ` (${t('news.here', { place: label })})` : '')
+
 // Local alert banner: severe messages for the viewed place/area, pinned above the tabs.
 export default function Banner({ msgs, label, onView }) {
   const [dismissed, setDismissed] = useState('')
@@ -12,7 +15,7 @@ export default function Banner({ msgs, label, onView }) {
     <div className={'banner-local ' + top} role="alert">
       <div className="bl-main">
         <b>🚨 {t('news.banner', { n: msgs.length, city: label })}</b>
-        <ul>{msgs.slice(0, 3).map((m) => <li key={m.id}>{m.title}</li>)}</ul>
+        <ul>{msgs.slice(0, 3).map((m) => <li key={m.id}>{m.title}{m.where ? ` — ${m.where}` : ''}{bracket(m, label)}</li>)}</ul>
       </div>
       <div className="bl-act">
         <button className="chip on" onClick={onView}>{t('news.view')}</button>

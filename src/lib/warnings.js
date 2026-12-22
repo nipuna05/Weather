@@ -1,4 +1,6 @@
 import { km } from './api'
+import { t } from '../i18n'
+import { whereIs } from './places'
 
 async function getJson(url, opts) {
   const r = await fetch(url, opts)
@@ -13,6 +15,9 @@ export const OFFICIAL = [
   { id: 'eccc', country: 'Canada', agency: 'Environment and Climate Change Canada', box: [41, -141, 84, -52] },
   { id: 'metno', country: 'Norway', agency: 'Norwegian Meteorological Institute (text in Norwegian)', box: [57, 4, 81.5, 35] },
 ]
+// MeteoAlarm (about 37 European countries) is read through our own proxy because its feeds block browsers (see worker/).
+export const METEOALARM_URL = (import.meta.env.VITE_METEOALARM_PROXY_URL || '').replace(/\/$/, '')
+if (METEOALARM_URL) OFFICIAL.push({ id: 'meteoalarm', country: 'Europe (MeteoAlarm)', agency: 'MeteoAlarm (EUMETNET national weather services)', box: [34, -25, 72, 45] })
 export const coveringFeeds = (lat, lon) => OFFICIAL.filter((f) => inBox(lat, lon, f.box))
 
 const SEV = { yellow: 'watch', orange: 'warning', red: 'extreme' }
@@ -64,7 +69,16 @@ async function metno(lat, lon) {
   })
 }
 
-const RUN = { nws, eccc, metno }
+// ---- Europe via the MeteoAlarm proxy ----
+async function meteoalarm(lat, lon) {
+  const d = await getJson(`${METEOALARM_URL}/?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)
+  if (d.status === 'outside') return null // not a MeteoAlarm country (or Norway, which MET Norway covers directly)
+  if (d.status !== 'ok') throw new Error('meteoalarm ' + d.status)
+  const mark = (a, broad) => ({ ...a, area: broad ? `${t('ma.elsewhere', { country: d.country })} ${a.area}` : a.area, broad })
+  return [...d.matched.map((a) => mark(a, false)), ...d.national.map((a) => mark(a, true))]
+}
+
+const RUN = { nws, eccc, metno, meteoalarm }
 // Returns { alerts, status:[{agency, ok, count}] } so the UI can say honestly what was and wasn't checked.
 export async function fetchOfficial(lat, lon) {
   const feeds = coveringFeeds(lat, lon)
@@ -91,14 +105,14 @@ export async function fetchHazards(lat, lon, radius = 400) {
     if (!c) continue
     const d = km(lat, lon, c[1], c[0])
     if (p.iscurrent === 'false') continue
-    if (d <= radius || (p.alertlevel !== 'Green' && d <= Math.max(1500, radius))) out.push({ id: 'g' + p.eventid + p.eventtype, source: 'GDACS (UN/EU)', kind: GDACS_TYPES[p.eventtype] ?? p.eventtype, title: p.name, text: p.severitydata?.severitytext, level: p.alertlevel, d, url: p.url?.report, time: p.fromdate })
+    if (d <= radius || (p.alertlevel !== 'Green' && d <= Math.max(1500, radius))) out.push({ id: 'g' + p.eventid + p.eventtype, source: 'GDACS (UN/EU)', kind: GDACS_TYPES[p.eventtype] ?? p.eventtype, title: p.name, text: p.severitydata?.severitytext, level: p.alertlevel, d, where: whereIs(c[1], c[0], p.country), url: p.url?.report, time: p.fromdate })
   }
   if (n.status === 'fulfilled') for (const e of n.value.events) {
     const last = e.geometry[e.geometry.length - 1]
     if (last?.type !== 'Point') continue
     const d = km(lat, lon, last.coordinates[1], last.coordinates[0])
     const limit = e.categories[0]?.id === 'wildfires' ? Math.min(150, radius) : radius // wildfires are very numerous, keep only close ones
-    if (d <= limit) out.push({ id: e.id, source: 'NASA EONET', kind: e.categories[0]?.title, title: e.title, text: null, level: null, d, url: e.sources?.[0]?.url ?? e.link, time: last.date })
+    if (d <= limit) out.push({ id: e.id, source: 'NASA EONET', kind: e.categories[0]?.title, title: e.title, text: null, level: null, d, where: whereIs(last.coordinates[1], last.coordinates[0]), url: e.sources?.[0]?.url ?? e.link, time: last.date })
   }
   return { items: out.sort((a, b) => a.d - b.d), ok: { gdacs: g.status === 'fulfilled', eonet: n.status === 'fulfilled' } }
 }

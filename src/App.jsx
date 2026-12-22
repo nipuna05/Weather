@@ -3,6 +3,8 @@ import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
 import { theme, wmo } from './lib/codes'
+import { IS_APP, cached as cachedUpdates, fetchUpdates, hasUnread } from './lib/updates'
+import Updates from './components/Updates'
 import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
 import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
@@ -24,8 +26,9 @@ import { DailyChart, DayStrip, HumidityUv, RainChart, TempChart, WindChart, dail
 
 const REFRESH = 60 // seconds
 const RANGES = ['24h', '72h', '7d', '16d']
-const CITY_TABS = ['forecast', 'history', 'map', 'compare', 'news']
-const AREA_TABS = ['overview', 'map', 'news']
+const APP_TAB = IS_APP ? ['updates'] : [] // the Updates tab exists only inside the mobile app
+const CITY_TABS = ['forecast', 'history', 'map', 'compare', 'news', ...APP_TAB]
+const AREA_TABS = ['overview', 'map', 'news', ...APP_TAB]
 const DEFAULT = CITIES.find((c) => c.city === 'Colombo')
 
 // A shared link wins over the saved place; it may also carry a language and a tab.
@@ -56,6 +59,8 @@ export default function App() {
   const geo = useMemo(() => areaGeometry(isCity ? [loc] : cities), [scope]) // eslint-disable-line
   const level = isCity ? 'city' : levelOf(scope.path)
   const label = isCity ? loc.city : scope.path.length ? placeName(LEVELS[scope.path.length - 1], scope.path[scope.path.length - 1]) : t('br.world')
+  const [unread, setUnread] = useState(() => IS_APP && hasUnread(cachedUpdates()))
+  useEffect(() => { if (IS_APP) fetchUpdates().then((d) => setUnread(hasUnread(d))).catch(() => {}) }, [])
   const tabs = isCity ? CITY_TABS : AREA_TABS
   const activeTab = tabs.includes(tab) ? tab : tabs[0]
 
@@ -180,7 +185,7 @@ export default function App() {
       )}
 
       <nav className="tabs" role="tablist">
-        {tabs.map((k) => <button key={k} role="tab" aria-selected={activeTab === k} className={activeTab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(k === 'overview' ? 'tab.overview' : 'tab.' + k)}{k === 'news' && alertCount > 0 && <span className="badge">{alertCount}</span>}</button>)}
+        {tabs.map((k) => <button key={k} role="tab" aria-selected={activeTab === k} className={activeTab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(k === 'overview' ? 'tab.overview' : 'tab.' + k)}{k === 'news' && alertCount > 0 && <span className="badge">{alertCount}</span>}{k === 'updates' && unread && <span className="badge">•</span>}</button>)}
       </nav>
 
       {isCity && !data && !err && <section className="card">{t('loading', { name: loc.city })}</section>}
@@ -225,6 +230,8 @@ export default function App() {
       {activeTab === 'map' && (isCity ? data : true) && (
         <MapView loc={isCity ? loc : null} bounds={isCity ? [[loc.lat - 3, loc.lon - 3], [loc.lat + 3, loc.lon + 3]] : geo.bounds} cities={cities} focus={mapFocus} tick={tick} />
       )}
+      {activeTab === 'updates' && <Updates onSeen={(d) => setUnread(hasUnread(d))} />}
+
       {activeTab === 'news' && (
         <News msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}
           isArea={!isCity} areaKm={geo.radiusKm + 400} onShare={openShare} />

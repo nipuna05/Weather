@@ -28,7 +28,8 @@ Push to `main` → GitHub Pages (`.github/workflows/deploy.yml`): https://nipuna
 
 ## Accuracy notes
 - Free data: "current" is model analysis, not a thermometer. Fog/mist is modelled visibility on a coarse grid; rain/snow/thunder are never labelled fog.
-- Official warnings are live for the US, Canada and Norway only; other countries link to their national service. MeteoAlarm and others block browser access and need a server proxy.
+- Official warnings are live for the US, Canada and Norway. About 37 European countries are added through the MeteoAlarm proxy in `worker/` once it is deployed (see `worker/README.md`); other countries link to their national service.
+- Mobile app only: an **Updates** tab shows release notes and an update prompt, read from `public/updates.json` (edit it and push to publish a new entry; bump `version` in package.json and `versionName`/`versionCode` in android/app/build.gradle).
 - History compares Open-Meteo recent data with the ERA5 archive: small method differences are possible.
 - Sinhala/Tamil translations are machine-assisted drafts; please have a native speaker review. Missing strings fall back to English.
 - Area figures cover tracked cities only, not official area-wide numbers.

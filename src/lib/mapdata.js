@@ -31,7 +31,7 @@ export const fetchEvents = () => cached('events', 300000, async () => {
   if (g.status === 'fulfilled') for (const f of g.value.features) {
     const p = f.properties
     if (p.iscurrent === 'false' || f.geometry?.type !== 'Point') continue
-    out.push({ id: 'g' + p.eventid + p.eventtype, src: 'GDACS', type: p.eventtype, title: p.name, level: p.alertlevel, text: p.severitydata?.severitytext, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], url: p.url?.report, time: Date.parse(p.fromdate + 'Z') })
+    out.push({ id: 'g' + p.eventid + p.eventtype, src: 'GDACS', type: p.eventtype, title: p.name, level: p.alertlevel, country: p.country || null, text: p.severitydata?.severitytext, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], url: p.url?.report, time: Date.parse(p.fromdate + 'Z') })
   }
   if (n.status === 'fulfilled') for (const e of n.value.events) {
     const pts = e.geometry.filter((x) => x.type === 'Point')

@@ -1,3 +1,4 @@
+import { placeName, t } from '../i18n'
 import { CITIES } from '../data/cities'
 import { km } from './api'
 
@@ -46,3 +47,10 @@ export const NATIONAL = {
 }
 export const EUROPE = { name: 'MeteoAlarm (Europe)', url: 'https://meteoalarm.org' }
 export const WMO = { name: 'WMO Severe Weather Information Centre', url: 'https://severeweather.wmo.int' }
+
+// Where an event is, in words: the reported country/region if the source gives one, else the nearest tracked city, else open sea.
+export function whereIs(lat, lon, reported) {
+  if (reported) return String(reported)
+  const n = nearestCity(lat, lon)
+  return n && n.d <= 1200 ? t('gu.near', { name: placeName('city', n.c.city) + ', ' + placeName('country', n.c.country) }) : t('gu.sea')
+}

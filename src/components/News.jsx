@@ -20,7 +20,7 @@ function Card({ m, onShare }) {
       {m.text && <p className={open ? '' : 'clamp'}>{m.text}</p>}
       {open && m.extra && <p className="extra">{m.extra}</p>}
       <footer>
-        <small className="muted">{m.source}{m.area ? ' · ' + m.area : ''}{m.d != null ? ' · ' + t('news.away', { d: Math.round(m.d).toLocaleString() }) : ''}{whenText(m) ? ' · ' + whenText(m) : ''}{m.until ? ' · ' + t('news.until', { t: fmtDateTime(m.until) }) : ''}</small>
+        <small className="muted">{m.source}{m.where || m.area ? ' · ' + (m.where || m.area) : ''}{m.d != null ? ' · ' + t('news.away', { d: Math.round(m.d).toLocaleString() }) : ''}{whenText(m) ? ' · ' + whenText(m) : ''}{m.until ? ' · ' + t('news.until', { t: fmtDateTime(m.until) }) : ''}</small>
         <span>
           {long && <button className="linkish" onClick={() => setOpen(!open)}>{open ? t('news.less') : t('news.more')}</button>}
           {m.url && <a className="linkish" href={m.url} target="_blank" rel="noreferrer">↗</a>}

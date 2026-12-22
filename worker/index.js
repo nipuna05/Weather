@@ -1,0 +1,138 @@
+// SkyPulse MeteoAlarm proxy (Cloudflare Worker).
+// MeteoAlarm's public warning feeds send no CORS headers, so browsers cannot read them directly.
+// GET /?lat=..&lon=..  ->  { status, country, matched:[...], national:[...], updated }
+//   matched  = warnings whose area contains the point (polygon test) or whose MeteoAlarm region code (EMMA_ID) contains it
+//   national = warnings for the same country whose area could not be matched to the point (feeds that only give NUTS codes or names)
+// Source data: MeteoAlarm (EUMETNET) national feeds. Region lookup: MeteoAlarm EMMA_ID layer hosted by GeoSphere Austria.
+
+const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
+const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
+const MAX_BYTES = 12 * 1024 * 1024 // the Netherlands feed alone can exceed 25 MB; a free Worker cannot parse that in time
+
+const SLUG = {
+  AD: 'andorra', AT: 'austria', BE: 'belgium', BA: 'bosnia-herzegovina', BG: 'bulgaria', HR: 'croatia', CY: 'cyprus', CZ: 'czechia',
+  DK: 'denmark', EE: 'estonia', FI: 'finland', FR: 'france', DE: 'germany', GR: 'greece', HU: 'hungary', IS: 'iceland', IE: 'ireland',
+  IL: 'israel', IT: 'italy', LV: 'latvia', LT: 'lithuania', LU: 'luxembourg', MT: 'malta', MD: 'moldova', ME: 'montenegro',
+  NL: 'netherlands', MK: 'republic-of-north-macedonia', NO: 'norway', PL: 'poland', PT: 'portugal', RO: 'romania', RS: 'serbia',
+  SK: 'slovakia', SI: 'slovenia', ES: 'spain', SE: 'sweden', CH: 'switzerland', UA: 'ukraine', GB: 'united-kingdom',
+}
+// Countries missing from the region layer: rough boxes [south, west, north, east]; the polygon test makes border overlap harmless.
+const FALLBACK = {
+  GB: [49.8, -8.7, 60.9, 1.8], SE: [55.2, 10.9, 69.1, 24.2], CH: [45.8, 5.9, 47.9, 10.6], EE: [57.5, 21.7, 59.7, 28.2],
+  LU: [49.4, 5.7, 50.2, 6.6], AD: [42.4, 1.4, 42.7, 1.8], UA: [44.3, 22.1, 52.4, 40.3], CY: [34.5, 32.2, 35.8, 34.7], MT: [35.7, 14.1, 36.1, 14.6],
+}
+const SEV = { yellow: 'watch', orange: 'warning', red: 'extreme' }
+const LEVEL = { 2: 'yellow', 3: 'orange', 4: 'red' }
+
+const cors = (req, env) => {
+  const allow = (env.ALLOWED_ORIGINS || '*').split(',').map((s) => s.trim())
+  const o = req.headers.get('Origin') || ''
+  return { 'Access-Control-Allow-Origin': allow.includes('*') ? '*' : allow.includes(o) ? o : allow[0], Vary: 'Origin' }
+}
+const json = (body, req, env, ttl = 120) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}`, ...cors(req, env) } })
+
+async function regionAt(lat, lon) {
+  const u = new URL(REGIONS)
+  u.search = new URLSearchParams({ geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: 'code,country,name', returnGeometry: 'false', f: 'json' })
+  const r = await fetch(u, { cf: { cacheTtl: 86400, cacheEverything: true } })
+  if (!r.ok) throw new Error('region lookup ' + r.status)
+  const d = await r.json()
+  const f = (d.features || []).map((x) => x.attributes)
+  return { country: f[0]?.country || null, codes: f.map((x) => x.code), names: f.map((x) => x.name) }
+}
+
+function inRing(x, y, ring) {
+  let c = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+  }
+  return c
+}
+// CAP polygons are "lat,lon lat,lon ..." strings
+const inCapPolygon = (lat, lon, s) => inRing(lon, lat, s.trim().split(/\s+/).map((p) => p.split(',').map(Number).reverse()))
+const inCapCircle = (lat, lon, s) => {
+  const [c, r] = s.trim().split(/\s+/); const [clat, clon] = c.split(',').map(Number)
+  const dx = (lon - clon) * Math.cos((clat * Math.PI) / 180) * 111.32, dy = (lat - clat) * 110.57
+  return Math.hypot(dx, dy) <= Number(r)
+}
+
+const pick = (infos) => infos.find((i) => /^en/i.test(i.language)) || infos[0]
+const param = (info, name) => (info.parameter || []).find((p) => p.valueName === name)?.value || ''
+
+function normalise(alert, info, matchedBy) {
+  const level = Number((param(info, 'awareness_level').match(/^\s*(\d)/) || [])[1])
+  const colour = LEVEL[level]
+  if (!colour) return null // level 1 (green) means no warning
+  const type = param(info, 'awareness_type').split(';').slice(1).join(';').trim()
+  const areas = (info.area || []).map((a) => a.areaDesc).filter(Boolean)
+  return {
+    id: alert.identifier, source: 'MeteoAlarm' + (info.senderName ? ` · ${info.senderName}` : ''), title: `${info.event || type}${colour ? ` (${colour})` : ''}`,
+    text: [info.headline, info.description, info.instruction].filter(Boolean).join(' ').slice(0, 700), area: areas.join(', ').slice(0, 240),
+    severity: SEV[colour], until: info.expires || null, from: info.onset || info.effective || null, language: info.language, match: matchedBy,
+    url: info.web || null,
+  }
+}
+
+async function loadFeed(slug) {
+  const r = await fetch(FEED + slug, { cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!r.ok) throw new Error(`feed ${slug} ${r.status}`)
+  if (Number(r.headers.get('content-length') || 0) > MAX_BYTES) return { tooLarge: true }
+  const text = await r.text()
+  if (text.length > MAX_BYTES) return { tooLarge: true }
+  return { warnings: JSON.parse(text).warnings || [] }
+}
+
+function evaluate(warnings, lat, lon, codes, now) {
+  const matched = [], national = []
+  const seen = new Set()
+  for (const w of warnings) {
+    const alert = w.alert, infos = alert.info || []
+    if (!infos.length) continue
+    const first = infos[0]
+    if ((first.responseType || []).includes('AllClear')) continue
+    const exp = first.expires && Date.parse(first.expires)
+    if (exp && exp < now) continue
+    const onset = Date.parse(first.onset || first.effective || 0)
+    if (onset && onset > now + 48 * 3600e3) continue
+    let how = null
+    for (const a of first.area || []) {
+      if ((a.polygon || []).some((p) => inCapPolygon(lat, lon, p)) || (a.circle || []).some((c) => inCapCircle(lat, lon, c))) { how = 'area'; break }
+      if ((a.geocode || []).some((g) => g.valueName === 'EMMA_ID' && codes.includes(g.value))) { how = 'region'; break }
+    }
+    const out = normalise(alert, pick(infos), how || 'country')
+    if (!out || seen.has(out.id)) continue
+    seen.add(out.id)
+    ;(how ? matched : national).push(out)
+  }
+  return { matched, national }
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req, env), 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } })
+    const q = new URL(req.url).searchParams
+    const lat = Number(q.get('lat')), lon = Number(q.get('lon'))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ status: 'bad-request' }, req, env, 0)
+    const now = Date.now()
+    try {
+      const reg = await regionAt(lat, lon)
+      let countries = reg.country ? [reg.country] : Object.entries(FALLBACK).filter(([, [s, w, n, e]]) => lat >= s && lat <= n && lon >= w && lon <= e).map(([c]) => c)
+      if (reg.country === 'UK') countries = ['GB']
+      countries = countries.filter((c) => SLUG[c])
+      if (!countries.length) return json({ status: 'outside', matched: [], national: [] }, req, env, 3600)
+      if (countries.every((c) => c === 'NO')) return json({ status: 'outside', country: 'NO', matched: [], national: [] }, req, env, 3600)
+      const matched = [], national = []
+      let tooLarge = false
+      for (const c of countries.filter((c) => c !== 'NO')) {
+        const f = await loadFeed(SLUG[c])
+        if (f.tooLarge) { tooLarge = true; continue }
+        const r = evaluate(f.warnings, lat, lon, reg.codes, now)
+        matched.push(...r.matched); national.push(...r.national)
+      }
+      return json({ status: tooLarge && !matched.length && !national.length ? 'too-large' : 'ok', country: countries[0], region: reg.names[0] || null, matched, national, updated: new Date(now).toISOString() }, req, env)
+    } catch (e) {
+      return json({ status: 'error', message: String(e.message || e) }, req, env, 0)
+    }
+  },
+}
