@@ -37,6 +37,8 @@ Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP a
 
 **Airport observations (`/metar?lat&lon&r`).** Latest METAR per station within r km (default 150, max 250) from the Aviation Weather Center (`aviationweather.gov/api/data/metar`, no CORS, so the Worker reads it): `{ status, stations:[{ id, name, lat, lon, time, visM, wx, temp, dewp }] }`, reports from the last 4 hours, cached 5 minutes. The app uses it only to check fog forecasts (`verifyFog` in `src/lib/nearbyCore.js`). AWC failures return `status: error`, never an empty list. Tests: `node worker/test-metar.mjs`.
 
+**Rare space events (`/space`).** Asteroid flybys closer than 5 lunar distances and at least ~40 m across (or closer than 0.05 au and ~140 m), and comets closer than 0.3 au, in the next 30 / 90 days, from NASA/JPL's Close Approach Data API (no CORS header, hence the Worker). Cached 30 min. Usually empty: that is correct. Every object listed is a known, tracked flyby that misses Earth.
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

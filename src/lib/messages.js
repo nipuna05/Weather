@@ -102,7 +102,8 @@ export const important = (msgs) => msgs.filter((m) => RANK[m.severity] >= 2 && !
 export const whenText = (m) => (m.when ? ago(m.when) : '')
 
 // ---- worldwide urgent items (independent of the viewed place) ----
-export function buildUrgent(events, quakes) {
+export function buildUrgent(events, quakes, x = {}) {
+  const { center = null, storms = [], space = [], local = [], now = Date.now() } = x
   const out = []
   for (const e of events ?? []) {
     if (e.src === 'GDACS' && (e.level === 'Red' || e.level === 'Orange')) out.push({ id: e.id, sev: e.level === 'Red' ? 3 : 2, icon: ICON[e.type] ?? '⚠️', title: `${kindName(e.type)}: ${e.title}`, text: e.text, where: whereIs(e.lat, e.lon, e.country), lat: e.lat, lon: e.lon, url: e.url, time: e.time, src: 'GDACS', type: e.type })
@@ -112,6 +113,24 @@ export function buildUrgent(events, quakes) {
   const dedup = []
   for (const u of out.sort((a, b) => b.sev - a.sev)) if (!(u.type === 'TC' && dedup.some((v) => v.type === 'TC' && km(u.lat, u.lon, v.lat, v.lon) < 400))) dedup.push(u)
   for (const q of quakes ?? []) if ((q.mag >= 6.5 || q.tsunami) && !dedup.some((v) => v.type === 'EQ' && km(q.lat, q.lon, v.lat, v.lon) < 300 && Math.abs(q.time - v.time) < 6 * 3600e3)) dedup.push({ id: 'q' + q.id, sev: q.mag >= 7.5 || q.tsunami ? 3 : 2, icon: q.tsunami ? '🌊' : '🌋', title: t('news.quake', { m: q.mag.toFixed(1) }) + (q.tsunami ? ' · tsunami flag' : ''), text: q.place, where: q.place.includes(', ') ? q.place.split(', ').pop() : whereIs(q.lat, q.lon), lat: q.lat, lon: q.lon, url: q.url, time: q.time, src: 'USGS', type: 'EQ' })
-  return dedup.sort((a, b) => b.sev - a.sev || b.time - a.time)
+  // volcanoes: NASA EONET lists volcanoes with current activity (GDACS orange/red ones are already above). Nobody can say when one will erupt: only reported activity is shown.
+  for (const e of events ?? []) if (e.src === 'NASA EONET' && e.type === 'VO' && now - e.time < 10 * 864e5) dedup.push({ id: e.id, sev: 2, icon: '🌋', title: `${kindName('VO')}: ${e.title}`, text: t('gu.volcano'), where: whereIs(e.lat, e.lon), lat: e.lat, lon: e.lon, url: e.url, time: e.time, src: 'NASA EONET', type: 'VO' })
+  // earthquakes that matter where you are: M5.0+ within 300 km of the viewed place, even when they are not world-news size
+  if (center) for (const q of quakes ?? []) if (q.mag >= 5 && !(q.mag >= 6.5 || q.tsunami) && km(center.lat, center.lon, q.lat, q.lon) <= 300) dedup.push({ id: 'q' + q.id, sev: q.mag >= 6 ? 3 : 2, icon: '🌋', title: t('news.quake', { m: q.mag.toFixed(1) }), text: q.place, where: q.place.includes(', ') ? q.place.split(', ').pop() : whereIs(q.lat, q.lon), lat: q.lat, lon: q.lon, url: q.url, time: q.time, src: 'USGS', type: 'EQ' })
+  // storms: one entry per warning type with the count, so a tornado outbreak is one line and not fifty
+  const by = {}
+  for (const a of storms) if (a.expires > now && a.sent <= now + 3600e3) (by[a.event] ??= []).push(a)
+  for (const [event, list] of Object.entries(by)) {
+    const g = list.find((a) => a.lat != null) ?? list[0], first = (g.area || '').split(';')[0].trim()
+    dedup.push({ id: 'nws:' + event, sev: 3, icon: /Tornado/.test(event) ? '🌪️' : /Surge/.test(event) ? '🌊' : '🌀', title: list.length > 1 ? t('gu.storm.n', { event, n: list.length }) : event, text: t('gu.storm.text'), where: first ? first + ', USA' : 'USA', lat: g.lat, lon: g.lon, url: 'https://www.weather.gov/', time: Math.max(...list.map((a) => a.sent)), src: 'US National Weather Service', type: 'NWS' })
+  }
+  // rare space events (asteroid flybys under 5 lunar distances, comets under 0.3 au)
+  for (const o of space) {
+    const days = Math.max(0, Math.ceil((o.when - now) / 864e5)), when = new Date(o.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    dedup.push({ id: 'sp:' + o.id, sev: 1, icon: o.kind === 'comet' ? '☄️' : '🪨', title: t(o.kind === 'comet' ? 'gu.comet' : 'gu.asteroid', { name: o.name }), text: t(o.kind === 'comet' ? 'gu.comet.text' : 'gu.asteroid.text', { when, d: o.distLd < 1000 ? o.distLd.toLocaleString() : Math.round(o.distLd).toLocaleString(), km: o.distKm.toLocaleString(), size: o.sizeM ?? '?', au: o.distAu.toFixed(2) }), where: days === 0 ? t('gu.today') : t('gu.inDays', { n: days }), lat: null, lon: null, url: o.url, time: o.when, src: 'NASA/JPL', type: 'SP', future: true })
+  }
+  // fog and storm hazards the app has confirmed around the viewed place (already checked by several models / airport reports)
+  for (const m of local) dedup.push({ id: 'l' + m.id, sev: m.severity === 'extreme' ? 3 : 2, icon: m.title.match(/^\S+/)?.[0] ?? '⚠️', title: m.title.replace(/^\S+\s*/, ''), text: m.text, where: m.where, lat: null, lon: null, d: m.d, url: null, time: m.when ?? now, src: m.source, type: 'LOCAL' })
+  return dedup.sort((a, b) => b.sev - a.sev || (a.future ? 1 : 0) - (b.future ? 1 : 0) || b.time - a.time)
 }
 const ICON = { EQ: '🌋', TC: '🌀', FL: '🌊', VO: '🌋', DR: '🏜️', WF: '🔥', TS: '🌊' }

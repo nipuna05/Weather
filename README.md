@@ -9,7 +9,7 @@ One React + Vite codebase for **web**, **mobile web (PWA)** and the **Android ap
 - **Place details**: country, province and city cards (Wikipedia summary + Wikidata facts, in your language when an article exists).
 - **Compare sources**: ECMWF, GFS, DWD ICON, GEM, MET Norway and Open-Meteo best match side by side; disagreements stated explicitly ("GFS says X, ECMWF says Y").
 - **Map**: rain radar (animated), storms/cyclones with tracks, tornado & severe-storm warning areas (US NWS, Environment Canada), **fog/mist and haze/dust** with a now→+36 h slider, earthquakes, volcano/wildfire/flood events, city temperatures.
-- **Worldwide urgent strip** on every tab (GDACS red/orange, M6.5+ quakes / tsunami flag, named storms) plus a local alert banner.
+- **Worldwide urgent strip** on every tab: GDACS red/orange alerts, M6.5+ quakes or tsunami flag (and M5.0+ within 300 km of the viewed place), named storms, volcanoes with reported activity (NASA EONET), US tornado / hurricane / typhoon / extreme-wind / storm-surge warnings (NWS, one line per type with a count), fog confirmed near you, and rare asteroid / comet flybys (NASA/JPL via the Worker `/space`). Volcano eruptions cannot be predicted, so volcanoes are listed only while activity is reported; there is no worldwide fog or tornado feed, so storm warnings outside the USA come only through GDACS/EONET. Plus a local alert banner.
 - **Install chooser** (Android / iOS / Windows): only the option matching the device is enabled.
 - **Share**: native share sheet, WhatsApp, Facebook, X, Telegram, LinkedIn, SMS, email, copy link, and a weather card image for Instagram/TikTok/Stories. Links reopen the same place, language and tab.
 

@@ -160,6 +160,7 @@ export default function App() {
 
   const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, stations: feeds?.stations, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
   const urgentLocal = useMemo(() => important(messages), [messages])
+  const localUrgent = useMemo(() => messages.filter((m) => m.hazardNear && !m.unconfirmed && (m.severity === 'warning' || m.severity === 'extreme')), [messages])
 
   const cur = data?.main.current
   const th = cur ? theme(cur.weather_code, cur.temperature_2m) : 'cloud'
@@ -189,7 +190,7 @@ export default function App() {
         <div className="hint"><span>{t('ar.autoHint', { place: loc.city })}</span><button className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => onLocate(p.coords.latitude, p.coords.longitude))}>{t('ar.exact')}</button></div>
       )}
       <SavedPlaces current={isCity ? loc : null} onPick={(p) => go({ type: 'city', loc: p })} />
-      <GlobalUrgent center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
+      <GlobalUrgent local={localUrgent} center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
       <Banner msgs={urgentLocal} label={label} onView={() => setTab('news')} />
       {err && <div className="banner">{err}</div>}
 

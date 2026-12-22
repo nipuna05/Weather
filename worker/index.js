@@ -10,6 +10,7 @@ import { sachetAlerts } from './india.js'
 import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
 import { parseBmdRss, parseBmdCap, bmdAlerts } from './bangladesh.js'
 import { metarStations, metarBox } from './metar.js'
+import { parseCad, mergeSpace, spaceUrl, SPACE_QUERIES } from './space.js'
 import { ndmaAlerts } from './pakistan.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
@@ -397,6 +398,15 @@ export default {
         if (!r.ok) throw new Error('awc ' + r.status)
         return json({ status: 'ok', stations: metarStations(await r.json()), updated: new Date().toISOString() }, req, env, 300)
       } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
+    }
+    if (u.pathname === '/space') { // rare asteroid / comet flybys (JPL sends no CORS header, so browsers come here)
+      const parts = await Promise.allSettled(SPACE_QUERIES.map(async (x) => {
+        const r = await fetch(spaceUrl(x), { headers: { 'User-Agent': 'SkyPulse-space (+https://github.com/nipuna05/Weather)' } })
+        if (!r.ok) throw new Error('jpl ' + r.status)
+        return parseCad(await r.json(), x.kind)
+      }))
+      if (parts.every((p) => p.status === 'rejected')) return json({ status: 'error', message: 'JPL unavailable' }, req, env, 0)
+      return json({ status: parts.some((p) => p.status === 'rejected') ? 'partial' : 'ok', items: mergeSpace(parts.filter((p) => p.status === 'fulfilled').map((p) => p.value)), updated: new Date().toISOString() }, req, env, 1800)
     }
     if (u.pathname === '/whereami') {
       // Approximate place of the visitor, from the network location Cloudflare already computes for every request (no third party, nothing stored).

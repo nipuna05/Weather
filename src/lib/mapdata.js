@@ -1,3 +1,4 @@
+import { METEOALARM_URL } from './warnings'
 // Everything the map shows. All sources are free and callable straight from the browser.
 const ttlCache = new Map()
 const cached = (key, ttlMs, fn) => {
@@ -101,3 +102,21 @@ export const fogClass = (vis, rh, code) => {
   return null
 }
 export const aqiClass = (aqi) => (aqi == null ? null : aqi > 200 ? { id: 'vbad', color: '#7e0023' } : aqi > 150 ? { id: 'bad', color: '#ef4444' } : aqi > 100 ? { id: 'sens', color: '#f59e0b' } : aqi > 50 ? { id: 'mod', color: '#facc15' } : null)
+
+// Life-threatening storm warnings (US National Weather Service). Other countries' storms arrive through GDACS / EONET.
+export const NWS_STORM_EVENTS = ['Tornado Warning', 'Extreme Wind Warning', 'Hurricane Warning', 'Typhoon Warning', 'Storm Surge Warning']
+const centroid = (g) => {
+  const ring = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.type === 'MultiPolygon' ? g.coordinates?.[0]?.[0] : null
+  if (!ring?.length) return null
+  return { lat: ring.reduce((a, p) => a + p[1], 0) / ring.length, lon: ring.reduce((a, p) => a + p[0], 0) / ring.length }
+}
+export const fetchStormAlerts = () => cached('nws-storm', 180000, async () => {
+  const d = await j('https://api.weather.gov/alerts/active?event=' + NWS_STORM_EVENTS.map(encodeURIComponent).join(','))
+  return (d.features ?? []).map((f) => ({ id: f.properties.id, event: f.properties.event, area: f.properties.areaDesc, sent: Date.parse(f.properties.sent), expires: Date.parse(f.properties.expires), ...(centroid(f.geometry) ?? { lat: null, lon: null }) }))
+})
+
+// Rare asteroid / comet flybys (NASA/JPL through the Worker, because JPL sends no CORS header). [] when no proxy is set up.
+export const fetchSpace = () => cached('space', 1800000, async () => {
+  if (!METEOALARM_URL) return []
+  return (await j(`${METEOALARM_URL}/space`)).items ?? []
+})
