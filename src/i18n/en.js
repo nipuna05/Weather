@@ -375,4 +375,12 @@ export default {
 "news.f.around":"Around {c}",
 "ntf.fogTitle":"🌫️ {place}: fog expected",
 "ntf.fogBody":"Visibility may fall to about {v} m, {from}. Drive carefully.",
+"near.unconfirmed":"Unconfirmed:",
+"near.pill":"Unconfirmed",
+"near.v.models":"✔ Confirmed: {a} of {n} weather models agree.",
+"near.v.few":"⚠ Unconfirmed: only {a} of {n} weather models show it, so it is not in the banner or alerts.",
+"near.v.one":"⚠ Unconfirmed: only one weather model has data for this, so it is not in the banner or alerts.",
+"near.v.seen":"✔ Observed: {name} airport reports fog now (visibility about {v} m, {min} min ago).",
+"near.v.contra":"⚠ Not seen: {name} airport reports {km} km visibility now, so this is unconfirmed.",
+"near.v.context":"Latest report at {name} airport: visibility {km} km, no fog reported yet.",
 }

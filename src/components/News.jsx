@@ -17,6 +17,7 @@ function Card({ m, onShare }) {
         <b>{m.title}</b>
         <span className={'pill sev ' + m.severity}>{t('sev.' + m.severity)}</span>
         {m.kind === 'official' && <span className="pill">{t('news.official')}</span>}
+        {(m.unconfirmed || m.weak) && <span className="pill warn">{t('near.pill')}</span>}
       </header>
       {m.text && <p className={open ? '' : 'clamp'}>{m.text}</p>}
       {open && m.extra && <p className="extra">{m.extra}</p>}

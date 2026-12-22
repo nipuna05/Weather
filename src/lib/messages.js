@@ -4,6 +4,7 @@ import { NBRO_SEVERITY, OFFICIAL_SEVERITY, caine, nbroActive, nbroDistrict } fro
 const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
 import { km } from './api'
 import { whereIs } from './places'
+import { verifyFog } from './nearbyCore'
 
 export const RANK = { extreme: 3, warning: 2, watch: 1, info: 0 }
 const KIND_ORDER = { official: 0, forecast: 1, hazard: 2, quake: 3 }
@@ -11,18 +12,36 @@ const quakeSev = (m) => (m >= 7 ? 'extreme' : m >= 6 ? 'warning' : m >= 5 ? 'wat
 
 // One list for the banner and the News tab. center/radiusKm describe the viewed place or area.
 const NEAR_ICON = { fog: '🌫️', rain: '🌧️', gust: '💨' }
-export function buildMessages({ official, haz, quakes, derived, rivers, landslide, around, loc, center, radiusKm = 0 }) {
+export function buildMessages({ official, haz, quakes, derived, rivers, landslide, around, stations, loc, center, radiusKm = 0 }) {
   const out = []
   for (const a of official?.alerts ?? []) out.push({ near: a.near, d: a.d, id: 'o' + a.id, kind: 'official', severity: a.severity, title: a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url, weak: !!a.broad })
   for (const a of derived ?? []) {
     const agree = a.total > 1 ? t('al.agree', { a: a.agree, n: a.total }) + (a.agree < a.total ? t('al.partial') : t('al.all')) + '. ' : ''
-    out.push({ id: 'f' + a.id, kind: 'forecast', severity: a.severity, title: `${a.icon} ${a.title}`, text: a.detail, extra: agree + a.tip, source: t('news.calc'), when: Date.parse(a.day + 'T12:00'), weak: a.total > 1 && a.agree * 2 < a.total })
+    out.push({ id: 'f' + a.id, kind: 'forecast', severity: a.severity, title: `${a.icon} ${a.title}`, text: a.detail, extra: agree + a.tip, source: t('news.calc'), when: Date.parse(a.day + 'T12:00'), unconfirmed: a.total > 1 && a.agree * 2 < a.total, weak: a.total > 1 && a.agree * 2 < a.total })
   }
-  // Hazards the forecast shows for cities around the place (estimated, not agency warnings)
+  // Hazards the forecast shows for cities around the place. Each one is verified first: 2+ weather models must agree, and fog is checked against airport reports.
   for (const a of around ?? []) {
     const w = { weekday: 'short', hour: 'numeric', minute: '2-digit' }
+    const obs = a.hazard === 'fog' ? verifyFog(a, stations) : { status: 'none' }
+    const km1 = (m) => Math.round((m ?? 0) / 100) / 10
+    const modelLine = a.confirmed ? t('near.v.models', { a: a.agree, n: a.of }) : a.of >= 2 ? t('near.v.few', { a: a.agree, n: a.of }) : t('near.v.one')
+    const obsLine = obs.status === 'seen' ? t('near.v.seen', { name: obs.st.name, v: Math.round((obs.st.visM ?? 0) / 10) * 10, min: obs.age })
+      : obs.status === 'contra' || obs.status === 'contradicted' ? t('near.v.contra', { name: obs.st.name, km: km1(obs.st.visM) })
+      : obs.context ? t('near.v.context', { name: obs.context.st.name, km: km1(obs.context.st.visM) }) : ''
+    // truth rule: fog seen at an airport is true whatever the models say; fog contradicted by an airport right now is not; otherwise the models decide
+    const ok = obs.status === 'seen' ? true : obs.status === 'contradicted' ? false : !!a.confirmed
+    // an airport report is the best evidence of how bad it is: severity from the observed visibility (under 200 m extreme, under 500 m warning)
+    const sev = obs.status === 'seen' ? (obs.st.visM != null && obs.st.visM < 200 ? 'extreme' : obs.st.visM != null && obs.st.visM < 500 ? 'warning' : 'watch') : a.severity
     const shown = a.places.slice(0, 3).map((p) => t('near.place', { name: p.name, d: p.d })).join(', ') + (a.places.length > 3 ? t('near.more', { n: a.places.length - 3 }) : '')
-    out.push({ id: 'n' + a.id, kind: 'forecast', near: true, hazardNear: true, severity: a.severity, title: `${NEAR_ICON[a.hazard]} ${t('near.title', { lvl: t('near.lvl.' + a.hazard + '.' + a.severity), places: shown })}`, text: t('near.text.' + a.hazard, { v: a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }) + ' ' + t('near.est'), extra: t('near.tip.' + a.hazard), source: t('near.source'), where: a.places.map((p) => p.name).join(', '), d: a.d, when: a.from })
+    const head = t('near.title', { lvl: t('near.lvl.' + a.hazard + '.' + sev), places: shown })
+    const first = obs.status === 'seen' || obs.status === 'contradicted' ? obsLine : modelLine
+    out.push({
+      id: 'n' + a.id.replace(/-u$/, '') + (ok ? '' : 'u'), kind: 'forecast', near: true, hazardNear: true, unconfirmed: !ok, severity: ok ? sev : 'watch',
+      title: `${NEAR_ICON[a.hazard]} ${ok ? '' : t('near.unconfirmed') + ' '}${head}`,
+      text: [first, t('near.text.' + a.hazard, { v: a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
+      extra: [obs.status === 'seen' ? '' : first === obsLine ? modelLine : obsLine, t('near.tip.' + a.hazard)].filter(Boolean).join(' '), // seen at an airport: that settles it, the model count is not repeated
+      source: t('near.source'), where: a.places.map((p) => p.name).join(', '), d: a.d, when: a.from,
+    })
   }
   const ls = landslide
   if (ls?.nbro && nbroActive(ls.nbro.latest)) {
@@ -79,7 +98,7 @@ function dedupe(list) {
 }
 
 // Important = what should be pinned on top of every tab
-export const important = (msgs) => msgs.filter((m) => RANK[m.severity] >= 2 && !m.weak && (m.kind !== 'quake' || (m.d ?? 0) < 1000) && (!m.near || (m.d ?? Infinity) <= 80)) // around-the-place items reach the banner only when within 80 km
+export const important = (msgs) => msgs.filter((m) => RANK[m.severity] >= 2 && !m.weak && !m.unconfirmed && (m.kind !== 'quake' || (m.d ?? 0) < 1000) && (!m.near || (m.d ?? Infinity) <= 80)) // around-the-place items reach the banner only when within 80 km
 export const whenText = (m) => (m.when ? ago(m.when) : '')
 
 // ---- worldwide urgent items (independent of the viewed place) ----

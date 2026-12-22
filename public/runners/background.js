@@ -49,22 +49,29 @@ async function warnings(p, cfg, memo) {
   }
 }
 
-// Dense fog soon (estimated from the forecast, not an agency warning): at least 2 hours in a row in the next 12 with visibility under 500 m in humid air.
+// Dense fog soon (estimated from the forecast, not an agency warning). Verified before notifying: BOTH independent models (DWD ICON and NOAA GFS)
+// must show at least 2 hours in a row in the next 12 with visibility under 500 m in humid air; one model alone never notifies.
 async function fog(p, cfg, memo) {
   const k = 'fog:' + p.id, now = Date.now()
   if (memo[k] && now - memo[k] < 12 * 3600e3) return
-  const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&hourly=visibility,relative_humidity_2m,weather_code&forecast_days=2&timezone=GMT')).json()
-  const h = d.hourly, t = h.time.map((x) => Date.parse(x + 'Z'))
-  let run = []
-  const foggy = (i) => { const v = h.visibility[i], c = h.weather_code[i], rh = h.relative_humidity_2m[i]; if (v == null || v >= 500 || (c >= 51 && c !== 45 && c !== 48)) return false; return c === 45 || c === 48 || (rh != null && rh >= 85) }
-  for (let i = 0; i < t.length; i++) {
-    if (t[i] + 3600e3 <= now || t[i] > now + 12 * 3600e3) continue
-    if (foggy(i)) { run.push(i); if (run.length >= 2) break } else run = []
-  }
-  if (run.length < 2) return
-  const v = Math.round(Math.min(...run.map((i) => h.visibility[i])) / 10) * 10
+  const M = ['icon_global', 'gfs_global']
+  const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&hourly=visibility,relative_humidity_2m,weather_code&models=' + M.join(',') + '&forecast_days=2&timezone=GMT')).json()
+  const t = d.hourly.time.map((x) => Date.parse(x + 'Z'))
+  const runs = M.map((m) => {
+    const vis = d.hourly['visibility_' + m], rh = d.hourly['relative_humidity_2m_' + m], code = d.hourly['weather_code_' + m]
+    if (!vis) return null
+    const foggy = (i) => { const v = vis[i], c = code ? code[i] : null; if (v == null || v >= 500 || (c >= 51 && c !== 45 && c !== 48)) return false; return c === 45 || c === 48 || (rh && rh[i] != null && rh[i] >= 85) }
+    let run = []
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] + 3600e3 <= now || t[i] > now + 12 * 3600e3) continue
+      if (foggy(i)) { run.push(i); if (run.length >= 2) return { from: t[run[0]], v: Math.max(...run.map((j) => vis[j])) } } else run = []
+    }
+    return null
+  })
+  if (runs.some((r) => !r)) return // both models must agree
+  const v = Math.round(Math.max(...runs.map((r) => r.v)) / 10) * 10 // the less severe of the two
   memo[k] = now
-  notify(k + now, fill(cfg.strings.fogTitle, { place: p.city }), fill(cfg.strings.fogBody, { v, from: new Date(t[run[0]]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
+  notify(k + now, fill(cfg.strings.fogTitle, { place: p.city }), fill(cfg.strings.fogBody, { v, from: new Date(Math.min(...runs.map((r) => r.from))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
 }
 
 // River flood risk (Sri Lanka): GloFAS model flow via Open-Meteo, compared with each river's 1-in-5 / 1-in-20 year flow.

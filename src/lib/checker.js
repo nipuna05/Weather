@@ -1,5 +1,6 @@
 import { analyseNowcast, fetchNowcast } from './nowcast'
-import { deriveAround } from './nearbyCore'
+import { consensus } from './nearbyCore'
+import { MODELS, splitModels } from './nearby'
 import { fetchOfficial } from './warnings'
 import { fetchRivers } from './rivers'
 import { nearbyRivers } from './notify'
@@ -61,12 +62,12 @@ export async function checkSavedPlaces(places, settings) {
       } catch { /* try again next time */ }
     }
     if (settings.warn) {
-      // dense fog soon: estimated from the forecast (visibility under 500 m for 2+ hours in the next 12), at most one notice per 12 h
+      // dense fog soon: estimated from the forecast (visibility under 500 m for 2+ hours in the next 12) and only when at least 2 weather models agree; at most one notice per 12 h
       try {
         const k = 'fog:' + p.id
         if (!(memo[k] && Date.now() - memo[k] < 12 * 3600e3)) {
-          const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=visibility,relative_humidity_2m,weather_code,precipitation,wind_gusts_10m&forecast_days=2&timezone=auto`)).json()
-          const f = deriveAround([{ name: p.city, lat: p.lat, lon: p.lon, d: 0 }], [d]).find((x) => x.hazard === 'fog' && x.severity !== 'watch' && x.from - Date.now() <= 12 * 3600e3)
+          const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=visibility,relative_humidity_2m,weather_code,precipitation,wind_gusts_10m&models=${MODELS.join(',')}&forecast_days=2&timezone=auto`)).json()
+          const f = consensus([{ name: p.city, lat: p.lat, lon: p.lon, d: 0 }], splitModels([d])).find((x) => x.hazard === 'fog' && x.confirmed && x.severity !== 'watch' && x.from - Date.now() <= 12 * 3600e3)
           if (f) { mark(memo, k); await show(t('ntf.fogTitle', { place: p.city }), t('ntf.fogBody', { v: f.val, from: new Date(Math.max(f.from, Date.now())).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }), k) }
         }
       } catch { /* try again next time */ }

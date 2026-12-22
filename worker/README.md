@@ -43,6 +43,8 @@ Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP a
 
 **Indonesia is not connected.** BMKG (`bmkg.go.id`) answered 403 Forbidden, the WMO Alert Hub feeds for Indonesia and Nepal are old sample data (a Rwanda flood from 2015), and the geological agency's MAGMA Indonesia service has no public data interface that could be found. It is not worked around.
 
+**Airport observations (`/metar?lat&lon&r`).** Latest METAR per station within r km (default 150, max 250) from the Aviation Weather Center (`aviationweather.gov/api/data/metar`, no CORS, so the Worker reads it): `{ status, stations:[{ id, name, lat, lon, time, visM, wx, temp, dewp }] }`, reports from the last 4 hours, cached 5 minutes. The app uses it only to check fog forecasts (`verifyFog` in `src/lib/nearbyCore.js`). AWC failures return `status: error`, never an empty list. Tests: `node worker/test-metar.mjs`.
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

@@ -1,5 +1,5 @@
 // Offline tests for the "around you" hazards. Run: node src/lib/nearbyCore.test.mjs
-import { deriveAround, pickNearby, kmBetween } from './nearbyCore.js'
+import { deriveAround, pickNearby, kmBetween, consensus, verifyFog } from './nearbyCore.js'
 let fails = 0
 const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : `\n   got  ${JSON.stringify(got)}\n   want ${JSON.stringify(want)}`) }
 const NOW = Date.parse('2026-12-22T10:00:00Z'), OFF = 19800 // UTC+5:30
@@ -58,4 +58,40 @@ const near = pickNearby({ lat: 6.93, lon: 79.85 }, cities, 'Sri Lanka', { n: 5 }
 eq('Nearest cities, at least 30 km apart; the place itself, a neighbour 9 km away and Negombo (20 km from Gampaha) are dropped', near.map((p) => p.name), ['Gampaha', 'Kalutara', 'Kandy', 'Galle', 'Jaffna'])
 eq('Other countries come after the same country', pickNearby({ lat: 9.9, lon: 80.0 }, cities, 'Sri Lanka', { n: 3, maxKm: 600 }).map((p) => p.name), ['Jaffna', 'Kandy', 'Negombo'])
 eq('Haversine Colombo-Kandy about 95 km', Math.round(kmBetween(6.93, 79.85, 7.29, 80.63)), 95)
+
+// ---- verification: models must agree ----
+const fogS = (a, b, v, rh = 98) => mk({ visibility: set(hrs.map(() => 24000), at(a), at(b), v), relative_humidity_2m: hrs.map(() => rh) })
+const noVis = () => mk({ visibility: hrs.map(() => null) })
+const one = [places[0]]
+const view = (r) => r.map((x) => [x.hazard, x.confirmed, x.severity, x.val, x.agree, x.of, x.places.map((p) => p.name)])
+eq('3 of 3 models agree: confirmed', view(consensus(one, { icon: [fogS(3, 8, 300)], gfs: [fogS(3, 8, 350)], ecmwf: [fogS(3, 8, 320)] }, NOW)), [['fog', true, 'warning', 350, 3, 3, ['Gampaha']]])
+eq('2 of 3 agree: confirmed (the third shows no fog)', view(consensus(one, { icon: [fogS(3, 8, 300)], gfs: [fogS(3, 8, 300)], ecmwf: [mk()] }, NOW)), [['fog', true, 'warning', 300, 2, 3, ['Gampaha']]])
+eq('Only 1 of 3 shows it: unconfirmed, capped at watch', view(consensus(one, { icon: [fogS(3, 8, 100)], gfs: [mk()], ecmwf: [mk()] }, NOW)), [['fog', false, 'watch', 100, 1, 3, ['Gampaha']]])
+eq('ECMWF has no visibility: ICON + GFS agree -> confirmed, 2 of 2', view(consensus(one, { icon: [fogS(3, 8, 300)], gfs: [fogS(3, 8, 300)], ecmwf: [noVis()] }, NOW)), [['fog', true, 'warning', 300, 2, 2, ['Gampaha']]])
+eq('ICON and GFS disagree, ECMWF has no visibility: unconfirmed, 1 of 2', view(consensus(one, { icon: [fogS(3, 8, 300)], gfs: [mk()], ecmwf: [noVis()] }, NOW)), [['fog', false, 'watch', 300, 1, 2, ['Gampaha']]])
+eq('Only one model has data at all: can never be confirmed', view(consensus(one, { icon: [fogS(3, 8, 300)], gfs: [noVis()], ecmwf: [noVis()] }, NOW)), [['fog', false, 'watch', 300, 1, 1, ['Gampaha']]])
+eq('Severity is the second-highest model: 150 m and 450 m -> warning, 450 m', view(consensus(one, { icon: [fogS(3, 8, 150)], gfs: [fogS(3, 8, 450)], ecmwf: [mk()] }, NOW)), [['fog', true, 'warning', 450, 2, 3, ['Gampaha']]])
+let cr = consensus(one, { icon: [fogS(3, 8, 300)], gfs: [fogS(5, 11, 300)], ecmwf: [mk()] }, NOW)
+eq('Window covers both agreeing models (3 h to 11 h)', [(cr[0].from - NOW) / 3600e3, (cr[0].to - NOW) / 3600e3], [3, 11])
+cr = consensus(places, { icon: [fogS(3, 8, 300), mk(), fogS(3, 8, 300)], gfs: [fogS(3, 8, 300), fogS(3, 8, 300), mk()], ecmwf: [mk(), mk(), mk()] }, NOW)
+eq('Per place: Gampaha confirmed (2 models); Kandy and Galle only 1 each -> one unconfirmed message listing both', view(cr).map((x) => [x[1], x[6]]), [[true, ['Gampaha']], [false, ['Kandy', 'Galle']]])
+eq('Rain: 2 of 3 models, second-highest amount', view(consensus(one, { icon: [mk({ precipitation: set(hrs.map(() => 0), at(2), at(8), 25) })], gfs: [mk({ precipitation: set(hrs.map(() => 0), at(2), at(8), 20) })], ecmwf: [mk()] }, NOW)), [['rain', true, 'warning', 120, 2, 3, ['Gampaha']]])
+eq('Nothing flagged: nothing returned', consensus(one, { icon: [mk()], gfs: [mk()], ecmwf: [mk()] }, NOW), [])
+// ---- verification: airports ----
+const G = (from, lat = 7.09, lon = 79.99) => ({ from, places: [{ name: 'Gampaha', lat, lon }] })
+const st = (o = {}) => ({ id: 'VCBI', name: 'Katunayake', lat: 7.181, lon: 79.884, time: new Date(NOW - 20 * 60e3).toISOString(), visM: 8000, wx: '', ...o })
+const vf = (g, stations) => { const r = verifyFog(g, stations, NOW); return [r.status, r.st?.id ?? r.context?.st?.id ?? null] }
+eq('Airport reports 400 m: fog is real', vf(G(NOW + 5 * 3600e3), [st({ visM: 400 })]), ['seen', 'VCBI'])
+eq('Airport reports FG with a good number: seen', vf(G(NOW), [st({ visM: 3000, wx: 'FG' })])[0], 'seen')
+eq('MIFG / BCFG / -FZFG / BR FG count as fog', ['MIFG', 'BCFG', '-FZFG', 'BR FG'].map((w) => vf(G(NOW), [st({ visM: 3000, wx: w })])[0]), ['seen', 'seen', 'seen', 'seen'])
+eq('VCFG (fog in the vicinity), mist (BR) and haze (HZ) do not count', ['VCFG', 'BR', 'HZ'].map((w) => vf(G(NOW + 5 * 3600e3), [st({ visM: 6000, wx: w })])[0]), ['none', 'none', 'none'])
+eq('Forecast says fog now, airport shows 8 km: contradicted', vf(G(NOW - 3600e3), [st()]), ['contradicted', 'VCBI'])
+eq('Fog starts within the hour, airport 8 km: contradicted', vf(G(NOW + 30 * 60e3), [st()])[0], 'contradicted')
+eq('Fog is 5 h away, airport clear now: no verdict (clear air now says nothing about tonight); report kept as context', vf(G(NOW + 5 * 3600e3), [st()]), ['none', 'VCBI'])
+eq('Forecast fog now, airport shows 3 km (not clear, not fog): no verdict', vf(G(NOW), [st({ visM: 3000 })])[0], 'none')
+eq('Airport reports no visibility: no verdict', vf(G(NOW), [st({ visM: null })])[0], 'none')
+eq('Airport 100 km away is not used', vf(G(NOW, 8.0, 79.0), [st({ visM: 400 })])[0], 'none')
+eq('Report older than 90 minutes is not used', vf(G(NOW), [st({ visM: 400, time: new Date(NOW - 3 * 3600e3).toISOString() })])[0], 'none')
+eq('Nearest of two airports is used', vf(G(NOW), [st({ id: 'FAR', lat: 7.6, lon: 80.3, visM: 8000 }), st({ id: 'NEAR', lat: 7.1, lon: 80.0, visM: 300 })]), ['seen', 'NEAR'])
+eq('No stations at all', [vf(G(NOW), []), vf(G(NOW), undefined)], [['none', null], ['none', null]])
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0)

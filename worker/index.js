@@ -9,6 +9,7 @@ import { JMA_TITLE, jmaRegion, parseJmaLandslide, jmaAlerts } from './jma.js'
 import { sachetAlerts } from './india.js'
 import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
 import { parseBmdRss, parseBmdCap, bmdAlerts } from './bangladesh.js'
+import { metarStations, metarBox } from './metar.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -372,6 +373,16 @@ export default {
       })
       if (!covered.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
       return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, caveats, alerts, updated: new Date().toISOString() }, req, env, 180)
+    }
+    if (u.pathname === '/metar') { // airport observations around a point, to check fog forecasts against reality
+      const la = Number(q.get('lat')), lo = Number(q.get('lon')), rad = Math.min(250, Math.max(20, Number(q.get('r')) || 150))
+      if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return json({ status: 'bad-request' }, req, env, 0)
+      try {
+        const r = await fetch(`https://aviationweather.gov/api/data/metar?bbox=${metarBox(la, lo, rad).join(',')}&format=json&hours=3`, { headers: { 'User-Agent': 'SkyPulse-observations (+https://github.com/nipuna05/Weather)' }, cf: { cacheTtl: 300, cacheEverything: true } })
+        if (r.status === 204) return json({ status: 'ok', stations: [], updated: new Date().toISOString() }, req, env, 300) // no station in the box
+        if (!r.ok) throw new Error('awc ' + r.status)
+        return json({ status: 'ok', stations: metarStations(await r.json()), updated: new Date().toISOString() }, req, env, 300)
+      } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
     }
     if (u.pathname === '/whereami') {
       // Approximate place of the visitor, from the network location Cloudflare already computes for every request (no third party, nothing stored).
