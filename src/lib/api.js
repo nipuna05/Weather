@@ -66,15 +66,6 @@ export async function fetchQuakes() {
   })).sort((a, b) => b.mag - a.mag)
 }
 
-// Official US warnings (only returns data for US points; anywhere else it errors and we ignore it).
-export async function fetchNws(lat, lon) {
-  const d = await getJson(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: { Accept: 'application/geo+json' } })
-  return d.features.map((f) => ({
-    id: f.id, event: f.properties.event, severity: f.properties.severity, headline: f.properties.headline,
-    area: f.properties.areaDesc, ends: f.properties.ends || f.properties.expires, sender: f.properties.senderName,
-  }))
-}
-
 export const km = (a, b, c, d) => {
   const r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r
   const x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) ** 2

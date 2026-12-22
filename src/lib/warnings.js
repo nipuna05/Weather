@@ -1,0 +1,102 @@
+import { km } from './api'
+
+async function getJson(url, opts) {
+  const r = await fetch(url, opts)
+  if (!r.ok) throw new Error(`${r.status} ${url.split('?')[0]}`)
+  return r.json()
+}
+
+// Rough boxes only decide which official feed is worth asking; the feed itself decides if a warning applies.
+const inBox = (lat, lon, [s, w, n, e]) => lat >= s && lat <= n && lon >= w && lon <= e
+export const OFFICIAL = [
+  { id: 'nws', country: 'United States', agency: 'US National Weather Service', box: [17, -180, 72, -64] },
+  { id: 'eccc', country: 'Canada', agency: 'Environment and Climate Change Canada', box: [41, -141, 84, -52] },
+  { id: 'metno', country: 'Norway', agency: 'Norwegian Meteorological Institute (text in Norwegian)', box: [57, 4, 81.5, 35] },
+]
+export const coveringFeeds = (lat, lon) => OFFICIAL.filter((f) => inBox(lat, lon, f.box))
+
+const SEV = { yellow: 'watch', orange: 'warning', red: 'extreme' }
+
+// ---- US ----
+async function nws(lat, lon) {
+  let d
+  try { d = await getJson(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: { Accept: 'application/geo+json' } }) }
+  catch (e) { if (/^40[04] /.test(e.message)) return null; throw e } // point is outside the US: this feed does not apply
+  
+  return d.features.map((f) => ({
+    id: f.id, source: 'US National Weather Service', title: f.properties.event, text: f.properties.headline, area: f.properties.areaDesc,
+    severity: ['Extreme', 'Severe'].includes(f.properties.severity) ? 'extreme' : f.properties.severity === 'Moderate' ? 'warning' : 'watch', until: f.properties.ends || f.properties.expires,
+  }))
+}
+
+// ---- Canada ----
+async function eccc(lat, lon) {
+  const e = 0.03
+  const d = await getJson(`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50&bbox=${lon - e},${lat - e},${lon + e},${lat + e}`)
+  return d.features.filter((f) => f.properties.status_en !== 'ended' && (!f.geometry || inPoly(lon, lat, f.geometry))).map((f) => {
+    const p = f.properties
+    return { id: f.id, source: 'Environment Canada', title: p.alert_name_en.replace(/^./, (c) => c.toUpperCase()) + (p.risk_colour_en ? ` (${p.risk_colour_en})` : ''), text: (p.alert_text_en || '').split('\n\n')[0],
+      area: p.feature_name_en, severity: SEV[p.risk_colour_en] ?? 'watch', until: p.event_end_datetime || p.expiration_datetime }
+  })
+}
+
+// ---- Norway ----
+function inRing(x, y, ring) {
+  let c = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+  }
+  return c
+}
+const inPoly = (x, y, g) => {
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+  return polys.some((p) => inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h)))
+}
+async function metno(lat, lon) {
+  const d = await getJson('https://api.met.no/weatherapi/metalerts/2.0/current.json')
+  return d.features.filter((f) => f.geometry && inPoly(lon, lat, f.geometry)).map((f) => {
+    const p = f.properties
+    return { id: p.id, source: 'MET Norway', title: p.eventAwarenessName || p.event, text: p.description + (p.instruction ? ' ' + p.instruction : ''), area: p.area,
+      severity: SEV[(p.riskMatrixColor || '').toLowerCase()] ?? 'watch', until: p.eventEndingTime }
+  })
+}
+
+const RUN = { nws, eccc, metno }
+// Returns { alerts, status:[{agency, ok, count}] } so the UI can say honestly what was and wasn't checked.
+export async function fetchOfficial(lat, lon) {
+  const feeds = coveringFeeds(lat, lon)
+  const res = await Promise.allSettled(feeds.map((f) => RUN[f.id](lat, lon)))
+  const alerts = [], status = []
+  res.forEach((r, i) => {
+    if (r.status === 'fulfilled' && r.value === null) return
+    if (r.status === 'fulfilled') { alerts.push(...r.value); status.push({ agency: feeds[i].agency, ok: true, count: r.value.length }) }
+    else status.push({ agency: feeds[i].agency, ok: false, count: 0 })
+  })
+  return { alerts, status, feeds }
+}
+
+// ---- Worldwide hazards (not warnings): GDACS (UN/EU disaster alerts) + NASA EONET ----
+const GDACS_TYPES = { EQ: 'Earthquake', TC: 'Tropical cyclone', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire', TS: 'Tsunami' }
+export async function fetchHazards(lat, lon) {
+  const [g, n] = await Promise.allSettled([
+    getJson('https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP'),
+    getJson('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=10'),
+  ])
+  const out = []
+  if (g.status === 'fulfilled') for (const f of g.value.features) {
+    const p = f.properties, c = f.geometry?.type === 'Point' ? f.geometry.coordinates : null
+    if (!c) continue
+    const d = km(lat, lon, c[1], c[0])
+    if (p.iscurrent === 'false') continue
+    if (d <= 400 || (p.alertlevel !== 'Green' && d <= 1500)) out.push({ id: 'g' + p.eventid + p.eventtype, source: 'GDACS (UN/EU)', kind: GDACS_TYPES[p.eventtype] ?? p.eventtype, title: p.name, text: p.severitydata?.severitytext, level: p.alertlevel, d, url: p.url?.report, time: p.fromdate })
+  }
+  if (n.status === 'fulfilled') for (const e of n.value.events) {
+    const last = e.geometry[e.geometry.length - 1]
+    if (last?.type !== 'Point') continue
+    const d = km(lat, lon, last.coordinates[1], last.coordinates[0])
+    const limit = e.categories[0]?.id === 'wildfires' ? 150 : 400 // wildfires are very numerous, keep only close ones
+    if (d <= limit) out.push({ id: e.id, source: 'NASA EONET', kind: e.categories[0]?.title, title: e.title, text: null, level: null, d, url: e.sources?.[0]?.url ?? e.link, time: last.date })
+  }
+  return { items: out.sort((a, b) => a.d - b.d), ok: { gdacs: g.status === 'fulfilled', eonet: n.status === 'fulfilled' } }
+}

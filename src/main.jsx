@@ -2,4 +2,4 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import App from './App'
 createRoot(document.getElementById('root')).render(<App />)
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js')
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js')
