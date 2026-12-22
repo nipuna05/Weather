@@ -5,6 +5,8 @@
 //   national = warnings for the same country whose area could not be matched to the point (feeds that only give NUTS codes or names)
 // Source data: MeteoAlarm (EUMETNET) national feeds. Region lookup: MeteoAlarm EMMA_ID layer hosted by GeoSphere Austria.
 
+import { JMA_TITLE, jmaRegion, parseJmaLandslide, jmaAlerts } from './jma.js'
+
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
 const MAX_BYTES = 12 * 1024 * 1024 // the Netherlands feed alone can exceed 25 MB; a free Worker cannot parse that in time
@@ -151,8 +153,8 @@ async function sriLanka() {
 }
 
 // ---- Official landslide warnings from national agencies (GET /landslide?lat=..&lon=..) ----
-// Norway: NVE / Varsom landslide warnings (CAP with polygons). Hong Kong: HKO Landslip Warning.
-// To add a country: write a function (lat, lon, now) -> alerts[] and register it in LANDSLIDE_FEEDS with its rough bounding box.
+// Norway: NVE / Varsom (CAP with polygons). Hong Kong: HKO Landslip Warning. Japan: JMA landslide warnings by municipality. Taiwan: NCDR CAP + SWCB debris-flow open data.
+// To add a country: write a function (lat, lon, now) -> alerts[] (or null when the point is not really in that country) and register it in LANDSLIDE_FEEDS with its rough bounding box.
 const NVE = 'https://api01.nve.no/hydrology/forecast/landslide/v1.0.10/api/'
 const xtag = (s, tag) => { const m = s.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim() : '' }
 const xmlText = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
@@ -193,9 +195,112 @@ async function hko(lat, lon, now) {
     text: 'The Landslip Warning is in force for Hong Kong. Stay away from steep slopes and follow the Observatory and Geotechnical Engineering Office advice.', area: 'Hong Kong', from: v.issueTime || null, until: null, language: 'en', url: 'https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm',
   }))
 }
+
+// ---- Japan: JMA landslide warnings, per municipality ----
+// State = scheduled snapshot (landslide-jp.json on the data branch, week-long feed) + JMA's fast feed for reports newer than the snapshot.
+const JMA_FAST = 'https://www.data.jma.go.jp/developer/xml/feed/extra.xml'
+const JMA_SNAPSHOT = 'https://raw.githubusercontent.com/nipuna05/Weather/data/landslide-jp.json'
+const GSI = 'https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress'
+async function japan(lat, lon) {
+  const g = await fetch(`${GSI}?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { cf: { cacheTtl: 86400, cacheEverything: true } })
+  if (!g.ok) throw new Error('gsi ' + g.status)
+  const muni = (await g.json())?.results?.muniCd
+  if (!muni) return null // not on Japanese land (sea, Korea, China, Russia ...)
+  let snap = null
+  try { const r = await fetch(JMA_SNAPSHOT, { cf: { cacheTtl: 60, cacheEverything: true } }); if (r.ok) snap = await r.json() } catch { /* handled below */ }
+  const since = snap?.landslideTime ? Date.parse(snap.landslideTime) : 0
+  const regions = { ...(snap?.regions || {}) }
+  const fast = await fetch(JMA_FAST, { cf: { cacheTtl: 60, cacheEverything: true } })
+  if (!fast.ok) throw new Error('jma feed ' + fast.status)
+  const newest = new Map()
+  for (const e of (await fast.text()).split('<entry>').slice(1)) {
+    if (!e.includes(JMA_TITLE)) continue
+    const updated = Date.parse(xtag(e, 'updated')), url = (e.match(/<link[^>]*href="([^"]+)"/) || [])[1], reg = jmaRegion(url)
+    if (reg && updated > since && (!newest.has(reg) || newest.get(reg).updated < updated)) newest.set(reg, { updated, url })
+  }
+  const fresh = await Promise.allSettled([...newest].slice(0, 12).map(([reg, e]) => fetch(e.url, { cf: { cacheTtl: 600, cacheEverything: true } }).then((r) => (r.ok ? r.text() : Promise.reject(new Error('jma ' + r.status)))).then((x) => [reg, parseJmaLandslide(x)])))
+  let freshFailed = false
+  for (const f of fresh) { if (f.status !== 'fulfilled') { freshFailed = true; continue } const [reg, p] = f.value; if (!regions[reg] || p.t > regions[reg].t) regions[reg] = p }
+  const alerts = jmaAlerts(regions, muni)
+  // Without the snapshot (or with a failed newer report) a missing warning cannot be told apart from "no warning": do not claim all clear.
+  if (!alerts.length && (!snap || freshFailed)) throw new Error('jma snapshot unavailable')
+  return alerts
+}
+
+// ---- Taiwan: NCDR common alerts (CAP) + Soil and Water Conservation Bureau (SWCB) open data ----
+// NCDR's feed is open worldwide. SWCB's own open data (data.moa.gov.tw) did not answer from outside Taiwan when tested, so it is a best effort with a short timeout.
+const NLSC = 'https://api.nlsc.gov.tw/other/TownVillagePointQuery/'
+const NCDR = 'https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx'
+const SWCB = 'https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=ofvJwoWC5wum&IsTransData=1'
+const tw = (s) => String(s || '').replace(/台/g, '臺').trim()
+async function twPlace(lat, lon) {
+  const r = await fetch(`${NLSC}${lon.toFixed(5)}/${lat.toFixed(5)}`, { cf: { cacheTtl: 86400, cacheEverything: true } })
+  if (!r.ok) throw new Error('nlsc ' + r.status)
+  const x = await r.text(), county = tw(xtag(x, 'ctyName'))
+  return county ? { county, town: tw(xtag(x, 'townName')), village: tw(xtag(x, 'villageName')) } : null // NO_LAND outside Taiwan
+}
+function twAreaMatch(areaDesc, p) {
+  const d = tw(areaDesc)
+  if (p.town && d.includes(p.town)) return d.includes(p.county) || !/[縣市]/.test(d.replace(p.town, '')) // the township, named with or without its county
+  return d.includes(p.county) && !/[區鄉鎮市]/.test(d.replace(p.county, '')) // county-wide
+}
+const TW_SEV = { Extreme: 'red', Severe: 'orange', Moderate: 'yellow', Minor: 'yellow' }
+async function ncdr(p, lat, lon, now) {
+  const r = await fetch(NCDR, { cf: { cacheTtl: 120, cacheEverything: true } }) // NCDR allows one request per 3 s per client: always go through the cache
+  if (!r.ok) throw new Error('ncdr ' + r.status)
+  const links = (await r.text()).split('<entry>').slice(1)
+    .filter((e) => /土石流|崩塌/.test(xtag(e, 'title') + ((e.match(/<category term="([^"]*)"/) || [])[1] || '')) || /swcb/i.test(xtag(e, 'id')))
+    .map((e) => (e.match(/<link[^>]*href="([^"]+)"/) || [])[1]).filter(Boolean).slice(0, 15)
+  const out = []
+  for (const d of await Promise.allSettled(links.map((u) => fetch(u, { cf: { cacheTtl: 300, cacheEverything: true } }).then((x) => (x.ok ? x.text() : Promise.reject(new Error('cap ' + x.status))))))) {
+    if (d.status !== 'fulfilled') continue
+    const xml = d.value
+    if (!/<status>Actual/.test(xml) || /<msgType>Cancel/.test(xml)) continue
+    for (const info of xml.split('<info>').slice(1).map((i) => i.split('</info>')[0])) {
+      const exp = Date.parse(xtag(info, 'expires'))
+      if (exp && exp < now) continue
+      const areas = info.split('<area>').slice(1).map((a) => a.split('</area>')[0])
+      const hit = areas.find((a) => twAreaMatch(xtag(a, 'areaDesc'), p) || [...a.matchAll(/<polygon>([^<]+)<\/polygon>/g)].some((m) => inCapPolygon(lat, lon, m[1])))
+      if (!hit) continue
+      const head = xtag(info, 'headline') || xtag(info, 'event')
+      const lvl = /紅色/.test(head) ? 'red' : /黃色/.test(head) ? 'yellow' : TW_SEV[xtag(info, 'severity')] || 'yellow'
+      out.push({ id: xtag(xml, 'identifier'), source: (xtag(info, 'senderName') || 'NCDR') + ', Taiwan', level: lvl, severity: COLOUR[lvl], title: xmlText(head), text: xmlText([xtag(info, 'description'), xtag(info, 'instruction')].filter(Boolean).join(' ')).slice(0, 700), area: xmlText(xtag(hit, 'areaDesc')), from: xtag(info, 'onset') || xtag(info, 'effective') || null, until: xtag(info, 'expires') || null, language: xtag(info, 'language') || 'zh-TW', url: xtag(info, 'web') || null })
+    }
+  }
+  return out
+}
+// Documented fields: AlertType D (debris flow) / L (large-scale landslide), County, Town, Vill, AlertLevel y / r, DebrisNo, LandslideName, LastUpdateDate.
+async function swcb(p) {
+  const r = await fetch(SWCB, { signal: AbortSignal.timeout(3500), cf: { cacheTtl: 120, cacheEverything: true } })
+  if (!r.ok) throw new Error('swcb ' + r.status)
+  const rows = await r.json()
+  if (!Array.isArray(rows)) throw new Error('swcb format')
+  const here = rows.filter((x) => tw(x.County) === p.county && tw(x.Town) === p.town && /^[yr]$/i.test(x.AlertLevel || ''))
+  const out = []
+  for (const type of ['D', 'L']) for (const lv of ['r', 'y']) {
+    const g = here.filter((x) => x.AlertType === type && String(x.AlertLevel).toLowerCase() === lv)
+    if (!g.length) continue
+    const level = lv === 'r' ? 'red' : 'yellow', inVillage = g.some((x) => tw(x.Vill) === p.village)
+    const what = type === 'D' ? 'debris-flow' : 'large-scale landslide', colour = lv === 'r' ? 'red' : 'yellow'
+    out.push({ id: `swcb-${type}${lv}-${p.county}${p.town}`, source: 'Soil and Water Conservation Bureau, Taiwan', level, severity: COLOUR[level], title: `Taiwan ${what} ${colour} alert`,
+      text: `${g.length} ${what === 'debris-flow' ? 'debris-flow stream' : 'landslide area'}${g.length > 1 ? 's' : ''} in ${p.county}${p.town} ${g.length > 1 ? 'are' : 'is'} under a ${colour} alert${inVillage ? ', including your village (' + p.village + ')' : ''}. Follow the evacuation instructions of your local government.`,
+      area: p.county + p.town, from: g.map((x) => x.LastUpdateDate).filter(Boolean).sort().pop() || null, until: null, language: 'en', url: 'https://246.swcb.gov.tw/' })
+  }
+  return out
+}
+async function taiwan(lat, lon, now) {
+  const p = await twPlace(lat, lon)
+  if (!p) return null
+  const [a, b] = await Promise.allSettled([ncdr(p, lat, lon, now), swcb(p)])
+  const extra = b.status === 'fulfilled' ? b.value : []
+  if (a.status === 'rejected') { if (extra.length) return extra; throw a.reason } // NCDR is the dependable source: without it, do not claim all clear
+  return [...a.value, ...extra]
+}
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
   { id: 'hko', country: 'Hong Kong', box: [22.1, 113.8, 22.6, 114.5], run: hko },
+  { id: 'jma', country: 'Japan', box: [24, 122.9, 46, 146.5], run: japan },
+  { id: 'tw', country: 'Taiwan', box: [21.7, 118, 26.4, 122.3], run: taiwan },
 ]
 
 export default {
@@ -208,9 +313,13 @@ export default {
       const feeds = LANDSLIDE_FEEDS.filter((f) => la >= f.box[0] && la <= f.box[2] && lo >= f.box[1] && lo <= f.box[3])
       if (!feeds.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
       const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now())))
-      const alerts = [], failed = []
-      res.forEach((r, i) => { if (r.status === 'fulfilled') alerts.push(...r.value); else failed.push(feeds[i].country) })
-      return json({ status: failed.length === feeds.length ? 'error' : 'ok', covered: feeds.map((f) => f.country), failed, alerts, updated: new Date().toISOString() }, req, env, 180)
+      const alerts = [], failed = [], covered = []
+      res.forEach((r, i) => {
+        if (r.status === 'fulfilled') { if (r.value) { covered.push(feeds[i].country); alerts.push(...r.value) } } // null: inside the box but not in that country
+        else { covered.push(feeds[i].country); failed.push(feeds[i].country) }
+      })
+      if (!covered.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
+      return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, alerts, updated: new Date().toISOString() }, req, env, 180)
     }
     if (u.pathname === '/lk') {
       try { return json(await sriLanka(), req, env, 300) } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }

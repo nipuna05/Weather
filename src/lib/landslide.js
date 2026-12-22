@@ -74,7 +74,7 @@ export function nbroDistrict(rep, name) {
 }
 export const NBRO_SEVERITY = { yellow: 'watch', amber: 'warning', red: 'extreme' }
 
-// ---------- 3. Official national landslide warnings through the proxy (Norway NVE, Hong Kong HKO; see worker/) ----------
+// ---------- 3. Official national landslide warnings through the proxy (Norway NVE, Hong Kong HKO, Japan JMA, Taiwan NCDR/SWCB; see worker/) ----------
 export const OFFICIAL_SEVERITY = { yellow: 'watch', orange: 'warning', red: 'extreme' }
 export async function fetchOfficialLandslides(lat, lon) {
   if (!METEOALARM_URL) return null

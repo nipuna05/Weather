@@ -1,0 +1,44 @@
+name: Update Japan landslide warnings
+
+# Reads JMA's week-long XML feed and publishes the current state of the landslide warnings (土砂災害警報・注意報) as JSON
+# on the "data" branch (landslide-jp.json). The Cloudflare Worker combines it with JMA's fast feed for newer reports.
+# A commit is made only when a landslide report changes. GitHub may delay scheduled runs and pauses them after 60 days without repo activity.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: landslide-data # shared with landslide.yml: both push to the data branch
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build landslide-jp.json
+        run: node scripts/jma-landslide.mjs "$RUNNER_TEMP/landslide-jp.json"
+      - name: Publish to the data branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data
+            git worktree add "$RUNNER_TEMP/data" origin/data
+            cd "$RUNNER_TEMP/data"; git checkout -B data origin/data
+          else
+            git worktree add --detach "$RUNNER_TEMP/data"
+            cd "$RUNNER_TEMP/data"; git checkout --orphan data; git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp "$RUNNER_TEMP/landslide-jp.json" landslide-jp.json
+          git add landslide-jp.json
+          if git diff --cached --quiet; then echo "No landslide report changed"; exit 0; fi
+          git commit -m "Japan landslide warnings: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin data

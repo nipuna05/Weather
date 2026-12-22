@@ -304,5 +304,5 @@ export default {
 "ls.o.yellow":"Yellow",
 "ls.o.orange":"Orange",
 "ls.o.red":"Red",
-"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, Norway, Hong Kong). Check your national geological or disaster agency.",
+"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, Norway, Hong Kong, Japan, Taiwan). Check your national geological or disaster agency.",
 }

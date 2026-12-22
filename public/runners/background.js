@@ -84,7 +84,7 @@ async function landslides(cfg, memo) {
         notify(k, fill(cfg.strings.slideTitle, { place: p.city }), fill(cfg.strings.slideBody, { lvl: lvl === 'red' ? cfg.strings.lvlRed : cfg.strings.lvlAmber, d: p.district }))
       }
     }
-    if (cfg.proxy) { // official national warnings (Norway NVE, Hong Kong HKO) through the proxy
+    if (cfg.proxy) { // official national warnings (Norway, Hong Kong, Japan, Taiwan) through the proxy
       try {
         const o = await (await fetch(cfg.proxy + '/landslide?lat=' + p.lat.toFixed(3) + '&lon=' + p.lon.toFixed(3))).json()
         for (const a of (o.alerts || [])) {
