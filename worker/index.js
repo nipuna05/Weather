@@ -271,7 +271,7 @@ async function ncdr(p, lat, lon, now) {
 }
 // Documented fields: AlertType D (debris flow) / L (large-scale landslide), County, Town, Vill, AlertLevel y / r, DebrisNo, LandslideName, LastUpdateDate.
 async function swcb(p) {
-  const r = await fetch(SWCB, { signal: AbortSignal.timeout(3500), cf: { cacheTtl: 120, cacheEverything: true } })
+  const r = await fetch(SWCB, { signal: AbortSignal.timeout(2500), cf: { cacheTtl: 120, cacheEverything: true } })
   if (!r.ok) throw new Error('swcb ' + r.status)
   const rows = await r.json()
   if (!Array.isArray(rows)) throw new Error('swcb format')
@@ -288,10 +288,11 @@ async function swcb(p) {
   }
   return out
 }
-async function taiwan(lat, lon, now) {
+async function taiwan(lat, lon, now, req) {
   const p = await twPlace(lat, lon)
   if (!p) return null
-  const [a, b] = await Promise.allSettled([ncdr(p, lat, lon, now), swcb(p)])
+  // SWCB's server only answered from inside Taiwan when tested: try it only for viewers in Taiwan (their request is served by a Taiwanese edge), so everyone else is not kept waiting for a timeout.
+  const [a, b] = await Promise.allSettled([ncdr(p, lat, lon, now), req?.cf?.country === 'TW' ? swcb(p) : Promise.resolve([])])
   const extra = b.status === 'fulfilled' ? b.value : []
   if (a.status === 'rejected') { if (extra.length) return extra; throw a.reason } // NCDR is the dependable source: without it, do not claim all clear
   return [...a.value, ...extra]
@@ -312,7 +313,7 @@ export default {
       if (!Number.isFinite(la) || !Number.isFinite(lo)) return json({ status: 'bad-request' }, req, env, 0)
       const feeds = LANDSLIDE_FEEDS.filter((f) => la >= f.box[0] && la <= f.box[2] && lo >= f.box[1] && lo <= f.box[3])
       if (!feeds.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
-      const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now())))
+      const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now(), req)))
       const alerts = [], failed = [], covered = []
       res.forEach((r, i) => {
         if (r.status === 'fulfilled') { if (r.value) { covered.push(feeds[i].country); alerts.push(...r.value) } } // null: inside the box but not in that country

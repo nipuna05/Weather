@@ -31,7 +31,11 @@ globalThis.fetch = async (url) => {
 const R = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 const ok = (body) => () => R(body)
 const bad = (status, body = '') => () => R(body, status)
-const call = async (lat, lon) => (await w.fetch(new Request(`https://x/landslide?lat=${lat}&lon=${lon}`), { ALLOWED_ORIGINS: '*' })).json()
+const call = async (lat, lon, country = null) => {
+  const req = new Request(`https://x/landslide?lat=${lat}&lon=${lon}`)
+  if (country) Object.defineProperty(req, 'cf', { value: { country } }) // Cloudflare adds the viewer's country
+  return (await w.fetch(req, { ALLOWED_ORIGINS: '*' })).json()
+}
 const GSI = 'https://mreversegeocoder.gsi.go.jp/'
 const SNAP = 'https://raw.githubusercontent.com/nipuna05/Weather/data/landslide-jp.json'
 const FAST = 'https://www.data.jma.go.jp/developer/xml/feed/extra.xml'
@@ -96,7 +100,7 @@ const ent = (id, title, url) => `<entry><id>${id}</id><title>${title}</title><li
 const cap = ({ id, msg = 'Alert', status = 'Actual', area, head = '土石流黃色警戒', sev = 'Moderate', exp = iso(NOW + 6 * 3600e3), polygon = '' }) => `<alert><identifier>${id}</identifier><status>${status}</status><msgType>${msg}</msgType><info><language>zh-TW</language><category>Geo</category><event>土石流</event><severity>${sev}</severity><effective>${iso(NOW - 3600e3)}</effective><expires>${exp}</expires><senderName>水土保持署</senderName><headline>${head}</headline><description>請注意</description><web>https://246.swcb.gov.tw/</web><area><areaDesc>${area}</areaDesc>${polygon ? `<polygon>${polygon}</polygon>` : ''}</area></info></alert>`
 const TP = (url) => (url.includes('/121.5654') ? R(place('臺北市', '信義區')) : R(NOLAND))
 const base = { [NLSC]: TP, [SWCB]: new Error('timeout') }
-const tcall = () => call(25.033, 121.5654)
+const tcall = (country = 'TW') => call(25.033, 121.5654, country)
 
 net = { ...base, [NCDR]: ok(feed(ent('CWA-wind', '強風', 'https://c/wind.cap'), ent('SWCB-debris-1', '土石流', 'https://c/d1.cap'))), 'https://c/d1.cap': ok(cap({ id: 'D1', area: '臺北市信義區' })) }
 j = await tcall()
@@ -138,6 +142,10 @@ const rows = [
 net = { [NLSC]: TP, [NCDR]: ok(feed()), [SWCB]: ok(rows) }
 j = await tcall()
 eq('Taipei: SWCB open data -> red debris-flow (2 streams, village named) + yellow landslide', j.alerts.map((a) => [a.level, a.title, /including your village/.test(a.text), /^2 debris-flow streams/.test(a.text)]), [['red', 'Taiwan debris-flow red alert', true, true], ['yellow', 'Taiwan large-scale landslide yellow alert', true, false]])
+
+// A viewer outside Taiwan: SWCB is not even tried (it only answers from Taiwan), NCDR alerts still work
+net = { [NLSC]: TP, [NCDR]: ok(feed()), [SWCB]: ok(rows) }
+j = await tcall('LK'); eq('Taipei viewed from Sri Lanka: SWCB skipped', [j.status, j.alerts.length], ['ok', 0])
 
 // NCDR down but SWCB data present -> still shown
 net = { [NLSC]: TP, [NCDR]: bad(500, 'x'), [SWCB]: ok(rows) }
