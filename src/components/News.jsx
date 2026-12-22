@@ -31,7 +31,7 @@ function Card({ m, onShare }) {
   )
 }
 
-export default function News({ msgs, official, loaded, place, country, continent, lat, isArea, areaKm, onShare }) {
+export default function News({ msgs, official, loaded, place, country, continent, lat, isArea, areaKm, onShare, onCoverage }) {
   const [f, setF] = useState('all')
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((k) => [k, k === 'all' ? msgs.length : msgs.filter((m) => m.kind === k).length])), [msgs])
   const shown = f === 'all' ? msgs : msgs.filter((m) => m.kind === f)
@@ -53,7 +53,7 @@ export default function News({ msgs, official, loaded, place, country, continent
         {loaded && covered && failed.length === 0 && !msgs.some((m) => m.kind === 'official') && <div className="ok">✅ {t('news.allclear', { list: official.status.map((s) => s.agency).join(', ') })}</div>}
         {failed.length > 0 && <div className="banner">{t('news.failed', { list: failed.map((s) => s.agency).join(', ') })}</div>}
       </section>
-      {loaded && !covered && <Coverage place={place} country={country} continent={continent} lat={lat} />}
+      {loaded && !covered && <Coverage place={place} country={country} continent={continent} lat={lat} onCoverage={onCoverage} />}
       <p className="muted small">{t('news.disclaimer')} {t('news.hazNote')} {t('news.localNote')}</p>
     </>
   )

@@ -5,7 +5,7 @@ import { nbroActive, caine } from '../lib/landslide'
 const COLOR = { low: '#22c55e', watch: '#eab308', elevated: '#f97316', high: '#ef4444', yellow: '#eab308', amber: '#f97316', red: '#ef4444' }
 
 // Landslides: the rainfall outlook works anywhere in the world (a model); Sri Lanka also gets the official NBRO district warnings.
-export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, official }) {
+export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, official, onCoverage }) {
   useLang()
   const mine = loc && isSL ? districtOf(loc) : null
   const active = nbroActive(nbro?.latest)
@@ -70,6 +70,7 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, o
         </div>
       )}
       {!model && !isSL && <p className="muted">{t('ls.loading')}</p>}
+      {onCoverage && <button className="linkish" onClick={onCoverage}>🧭 {t('cvg.open')}</button>}
     </section>
   )
 }

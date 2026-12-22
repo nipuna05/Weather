@@ -26,6 +26,7 @@ import GlobalUrgent from './components/GlobalUrgent'
 import News from './components/News'
 import InstallApp from './components/InstallApp'
 import ShareSheet from './components/ShareSheet'
+import CoveragePage from './components/CoveragePage'
 import { parseUrl, placeUrl } from './lib/share'
 import Compare from './components/Compare'
 import History from './components/History'
@@ -59,6 +60,9 @@ export default function App() {
   const guessedRef = useRef(FIRST_VISIT)
   const [tab, setTab] = useState(() => ((scope.type === 'city' ? CITY_TABS : AREA_TABS).includes(SHARED.tab) ? SHARED.tab : scope.type === 'city' ? 'forecast' : 'overview'))
   const [share, setShare] = useState(null)
+  const [cov, setCov] = useState(() => location.hash === '#coverage') // the coverage page (official vs estimated); #coverage makes it linkable
+  const openCov = useCallback(() => { setCov(true); history.replaceState(null, '', '#coverage') }, [])
+  const closeCov = useCallback(() => { setCov(false); history.replaceState(null, '', location.pathname + location.search) }, [])
   const [range, setRange] = useState('72h')
   const [data, setData] = useState(null), [err, setErr] = useState(null), [updated, setUpdated] = useState(null)
   const [left, setLeft] = useState(REFRESH), [tick, setTick] = useState(0)
@@ -263,15 +267,16 @@ export default function App() {
       )}
       {activeTab === 'updates' && <Updates onSeen={(d) => setUnread(hasUnread(d))} />}
 
-      {activeTab === 'news' && feeds?.landslide && (isCity || feeds.landslide.isSL) && <LandslideCard loc={isCity ? loc : null} model={feeds.landslide.model} official={feeds.landslide.official} nbro={feeds.landslide.nbro} nbroErr={feeds.landslide.nbroErr} isSL={feeds.landslide.isSL} area={!isCity && scope.path[3] ? { districts: DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) } : null} />}
+      {activeTab === 'news' && feeds?.landslide && (isCity || feeds.landslide.isSL) && <LandslideCard onCoverage={openCov} loc={isCity ? loc : null} model={feeds.landslide.model} official={feeds.landslide.official} nbro={feeds.landslide.nbro} nbroErr={feeds.landslide.nbroErr} isSL={feeds.landslide.isSL} area={!isCity && scope.path[3] ? { districts: DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) } : null} />}
       {activeTab === 'news' && feeds?.rivers !== undefined && <RiversCard rivers={feeds.rivers} isCity={isCity} place={label} />}
       {activeTab === 'news' && (
-        <News msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}
+        <News onCoverage={openCov} msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}
           isArea={!isCity} areaKm={geo.radiusKm + 400} onShare={openShare} />
       )}
 
+      <CoveragePage open={cov} onClose={closeCov} place={label} official={feeds?.official} landslide={feeds?.landslide} />
       <ShareSheet open={!!share} onClose={() => setShare(null)} {...(share || {})} />
-      <footer>{t('foot', { s: REFRESH })}</footer>
+      <footer>{t('foot', { s: REFRESH })} <button className="foot-link" onClick={openCov}>{t('cvg.open')}</button></footer>
     </div>
   )
 }
