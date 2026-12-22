@@ -97,6 +97,20 @@ async function dmc() {
 }
 
 const RUN = { nws, eccc, metno, meteoalarm, dmc }
+// Official alerts for the place AND for cities around it: the extra ones are marked `near` with their distance. Cached 5 minutes (it asks up to 7 places).
+const aroundCache = new Map()
+export function fetchOfficialAround(origin, points) {
+  const key = origin.lat.toFixed(2) + ',' + origin.lon.toFixed(2), hit = aroundCache.get(key)
+  if (hit && Date.now() - hit.t < 300000) return hit.p
+  const p = Promise.all([fetchOfficial(origin.lat, origin.lon), ...points.slice(0, 6).map((q) => fetchOfficial(q.lat, q.lon).catch(() => null))]).then(([main, ...rest]) => {
+    const seen = new Set(main.alerts.map((a) => a.id)), extra = []
+    rest.forEach((r, i) => { for (const a of r?.alerts ?? []) if (!seen.has(a.id)) { seen.add(a.id); extra.push({ ...a, near: true, d: points[i].d, area: a.area || points[i].name }) } })
+    return { ...main, alerts: [...main.alerts, ...extra] }
+  })
+  aroundCache.set(key, { t: Date.now(), p })
+  p.catch(() => aroundCache.delete(key))
+  return p
+}
 // Returns { alerts, status:[{agency, ok, count}] } so the UI can say honestly what was and wasn't checked.
 export async function fetchOfficial(lat, lon) {
   const feeds = coveringFeeds(lat, lon)

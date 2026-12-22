@@ -15,7 +15,7 @@ export default function Banner({ msgs, label, onView }) {
     <div className={'banner-local ' + top} role="alert">
       <div className="bl-main">
         <b>🚨 {t('news.banner', { n: msgs.length, city: label })}</b>
-        <ul>{msgs.slice(0, 3).map((m) => <li key={m.id}>{m.title}{m.where ? ` — ${m.where}` : ''}{bracket(m, label)}</li>)}</ul>
+        <ul>{msgs.slice(0, 3).map((m) => <li key={m.id}>{m.title}{!m.hazardNear && m.where ? ` — ${m.where}` : ''}{!m.hazardNear && bracket(m, label)}</li>)}</ul>
       </div>
       <div className="bl-act">
         <button className="chip on" onClick={onView}>{t('news.view')}</button>

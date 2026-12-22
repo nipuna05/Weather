@@ -3,7 +3,8 @@ import { fmtDateTime, t } from '../i18n'
 import { whenText } from '../lib/messages'
 import Coverage from './Coverage'
 
-const FILTERS = ['all', 'official', 'forecast', 'hazard', 'quake']
+const FILTERS = ['all', 'around', 'official', 'forecast', 'hazard', 'quake']
+const match = (m, k) => (k === 'all' ? true : k === 'around' ? !!m.near : m.kind === k)
 const ICON = { official: '🏛️', forecast: '📊', hazard: '🌍', quake: '🌋' }
 
 function Card({ m, onShare }) {
@@ -33,8 +34,8 @@ function Card({ m, onShare }) {
 
 export default function News({ msgs, official, loaded, place, country, continent, lat, isArea, areaKm, onShare, onCoverage }) {
   const [f, setF] = useState('all')
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map((k) => [k, k === 'all' ? msgs.length : msgs.filter((m) => m.kind === k).length])), [msgs])
-  const shown = f === 'all' ? msgs : msgs.filter((m) => m.kind === f)
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map((k) => [k, msgs.filter((m) => match(m, k)).length])), [msgs])
+  const shown = msgs.filter((m) => match(m, f))
   const covered = official && official.status.length > 0
   const failed = official?.status.filter((s) => !s.ok) ?? []
   return (
@@ -43,7 +44,7 @@ export default function News({ msgs, official, loaded, place, country, continent
         <h2>{t('news.title')}</h2>
         {isArea && <p className="muted small">{t('news.area', { km: Math.round(areaKm / 10) * 10 })}</p>}
         <div className="chips filt" role="tablist">
-          {FILTERS.map((k) => <button key={k} role="tab" aria-selected={f === k} className={'chip ' + (f === k ? 'on' : '')} onClick={() => setF(k)}>{t('news.f.' + k)} <span className="cnt">{counts[k]}</span></button>)}
+          {FILTERS.map((k) => <button key={k} role="tab" aria-selected={f === k} className={'chip ' + (f === k ? 'on' : '')} onClick={() => setF(k)}>{t('news.f.' + k, { c: country || place })} <span className="cnt">{counts[k]}</span></button>)}
         </div>
 
         {!loaded ? <p className="muted">{t('news.checking')}</p> : shown.length === 0

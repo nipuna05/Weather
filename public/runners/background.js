@@ -1,5 +1,5 @@
 // Runs headless inside the Android app (Capacitor Background Runner): no DOM, no imports, no state between calls.
-// Checks the saved places for "rain soon" and official warnings (US NWS, Europe via the MeteoAlarm proxy) and posts a notification.
+// Checks the saved places for "rain soon", dense fog soon (estimated) and official warnings (US NWS, Europe via the MeteoAlarm proxy) and posts a notification.
 // Limits: Canada and Norway warnings are not checked here; Android decides when this runs (about every 15-30 min, less on low battery).
 
 const WET = 0.1
@@ -47,6 +47,24 @@ async function warnings(p, cfg, memo) {
     memo[k] = Date.now()
     notify(k, fill(cfg.strings.warnTitle, { place: p.city, title: w.title }), String(w.text || '').slice(0, 200))
   }
+}
+
+// Dense fog soon (estimated from the forecast, not an agency warning): at least 2 hours in a row in the next 12 with visibility under 500 m in humid air.
+async function fog(p, cfg, memo) {
+  const k = 'fog:' + p.id, now = Date.now()
+  if (memo[k] && now - memo[k] < 12 * 3600e3) return
+  const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&hourly=visibility,relative_humidity_2m,weather_code&forecast_days=2&timezone=GMT')).json()
+  const h = d.hourly, t = h.time.map((x) => Date.parse(x + 'Z'))
+  let run = []
+  const foggy = (i) => { const v = h.visibility[i], c = h.weather_code[i], rh = h.relative_humidity_2m[i]; if (v == null || v >= 500 || (c >= 51 && c !== 45 && c !== 48)) return false; return c === 45 || c === 48 || (rh != null && rh >= 85) }
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] + 3600e3 <= now || t[i] > now + 12 * 3600e3) continue
+    if (foggy(i)) { run.push(i); if (run.length >= 2) break } else run = []
+  }
+  if (run.length < 2) return
+  const v = Math.round(Math.min(...run.map((i) => h.visibility[i])) / 10) * 10
+  memo[k] = now
+  notify(k + now, fill(cfg.strings.fogTitle, { place: p.city }), fill(cfg.strings.fogBody, { v, from: new Date(t[run[0]]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
 }
 
 // River flood risk (Sri Lanka): GloFAS model flow via Open-Meteo, compared with each river's 1-in-5 / 1-in-20 year flow.
@@ -128,7 +146,7 @@ addEventListener('checkAlerts', async (resolve, reject) => {
     if (cfg.settings.river) { try { await rivers(cfg, memo) } catch (e) { /* next run */ } }
     for (const p of cfg.places) {
       if (cfg.settings.rain) { try { await rainSoon(p, cfg, memo) } catch (e) { /* next run */ } }
-      if (cfg.settings.warn) { try { await warnings(p, cfg, memo) } catch (e) { /* next run */ } }
+      if (cfg.settings.warn) { try { await warnings(p, cfg, memo) } catch (e) { /* next run */ } try { await fog(p, cfg, memo) } catch (e) { /* next run */ } }
     }
     save('notified', memo)
     resolve()

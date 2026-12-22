@@ -10,12 +10,19 @@ const KIND_ORDER = { official: 0, forecast: 1, hazard: 2, quake: 3 }
 const quakeSev = (m) => (m >= 7 ? 'extreme' : m >= 6 ? 'warning' : m >= 5 ? 'watch' : 'info')
 
 // One list for the banner and the News tab. center/radiusKm describe the viewed place or area.
-export function buildMessages({ official, haz, quakes, derived, rivers, landslide, loc, center, radiusKm = 0 }) {
+const NEAR_ICON = { fog: '🌫️', rain: '🌧️', gust: '💨' }
+export function buildMessages({ official, haz, quakes, derived, rivers, landslide, around, loc, center, radiusKm = 0 }) {
   const out = []
-  for (const a of official?.alerts ?? []) out.push({ id: 'o' + a.id, kind: 'official', severity: a.severity, title: a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url, weak: !!a.broad })
+  for (const a of official?.alerts ?? []) out.push({ near: a.near, d: a.d, id: 'o' + a.id, kind: 'official', severity: a.severity, title: a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url, weak: !!a.broad })
   for (const a of derived ?? []) {
     const agree = a.total > 1 ? t('al.agree', { a: a.agree, n: a.total }) + (a.agree < a.total ? t('al.partial') : t('al.all')) + '. ' : ''
     out.push({ id: 'f' + a.id, kind: 'forecast', severity: a.severity, title: `${a.icon} ${a.title}`, text: a.detail, extra: agree + a.tip, source: t('news.calc'), when: Date.parse(a.day + 'T12:00'), weak: a.total > 1 && a.agree * 2 < a.total })
+  }
+  // Hazards the forecast shows for cities around the place (estimated, not agency warnings)
+  for (const a of around ?? []) {
+    const w = { weekday: 'short', hour: 'numeric', minute: '2-digit' }
+    const shown = a.places.slice(0, 3).map((p) => t('near.place', { name: p.name, d: p.d })).join(', ') + (a.places.length > 3 ? t('near.more', { n: a.places.length - 3 }) : '')
+    out.push({ id: 'n' + a.id, kind: 'forecast', near: true, hazardNear: true, severity: a.severity, title: `${NEAR_ICON[a.hazard]} ${t('near.title', { lvl: t('near.lvl.' + a.hazard + '.' + a.severity), places: shown })}`, text: t('near.text.' + a.hazard, { v: a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }) + ' ' + t('near.est'), extra: t('near.tip.' + a.hazard), source: t('near.source'), where: a.places.map((p) => p.name).join(', '), d: a.d, when: a.from })
   }
   const ls = landslide
   if (ls?.nbro && nbroActive(ls.nbro.latest)) {
@@ -72,7 +79,7 @@ function dedupe(list) {
 }
 
 // Important = what should be pinned on top of every tab
-export const important = (msgs) => msgs.filter((m) => RANK[m.severity] >= 2 && !m.weak && (m.kind !== 'quake' || (m.d ?? 0) < 1000))
+export const important = (msgs) => msgs.filter((m) => RANK[m.severity] >= 2 && !m.weak && (m.kind !== 'quake' || (m.d ?? 0) < 1000) && (!m.near || (m.d ?? Infinity) <= 80)) // around-the-place items reach the banner only when within 80 km
 export const whenText = (m) => (m.when ? ago(m.when) : '')
 
 // ---- worldwide urgent items (independent of the viewed place) ----

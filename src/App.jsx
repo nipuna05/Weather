@@ -14,7 +14,9 @@ import { fetchRivers, inSriLanka } from './lib/rivers'
 import { km as kmBetween } from './lib/api'
 import Confidence from './components/Confidence'
 import SavedPlaces from './components/SavedPlaces'
-import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
+import { fetchHazards, fetchOfficial, fetchOfficialAround, fetchOfficialMany } from './lib/warnings'
+import { fetchAround } from './lib/nearby'
+import { pickNearby } from './lib/nearbyCore'
 import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
 import { guessFromNetwork } from './lib/whereami'
@@ -137,14 +139,15 @@ export default function App() {
     const slNow = isCity ? inSriLanka(loc.lat, loc.lon) : scope.path[2] === 'Sri Lanka'
     const wide = !isCity && scope.path.length < 2 // world / continent: too wide for per-point warnings
     Promise.all([
-      wide ? Promise.resolve({ alerts: [], status: [], feeds: [] }) : (isCity ? fetchOfficial(loc.lat, loc.lon) : fetchOfficialMany(cities)).catch(() => ({ alerts: [], status: [], feeds: [] })),
+      wide ? Promise.resolve({ alerts: [], status: [], feeds: [] }) : (isCity ? fetchOfficialAround(loc, pickNearby(loc, CITIES, loc.country, { n: 6, maxKm: 250 })) : fetchOfficialMany(cities)).catch(() => ({ alerts: [], status: [], feeds: [] })),
       wide ? Promise.resolve({ items: [], ok: {} }) : fetchHazards(geo.lat, geo.lon, radius).catch(() => ({ items: [], ok: {} })),
       fetchQuakeFeatures().catch(() => []),
+      isCity ? fetchAround(loc.lat, loc.lon, loc.country).catch(() => []) : Promise.resolve([]),
       isCity ? fetchLandslideModel(loc.lat, loc.lon).catch(() => null) : Promise.resolve(undefined),
       isCity ? fetchOfficialLandslides(loc.lat, loc.lon).catch(() => null) : Promise.resolve(undefined),
       slNow ? fetchNbro().then((d) => ({ d }), () => ({ d: null })) : Promise.resolve(undefined),
       (isCity ? inSriLanka(loc.lat, loc.lon) : scope.path[2] === 'Sri Lanka') ? fetchRivers().then((r) => r.map((x) => ({ ...x, d: kmBetween(geo.lat, geo.lon, x.lat, x.lon) }))).catch(() => null) : Promise.resolve(undefined),
-    ]).then(([o, h, q, lm, lo, nb, rv]) => { if (!off) { setFeeds({ official: o, haz: h, rivers: rv, landslide: { model: lm ?? null, official: lo ?? null, nbro: nb?.d ?? null, nbroErr: nb ? !nb.d : false, isSL: !!nb } }); setQuakes(q) } })
+    ]).then(([o, h, q, ar, lm, lo, nb, rv]) => { if (!off) { setFeeds({ official: o, haz: h, around: ar, rivers: rv, landslide: { model: lm ?? null, official: lo ?? null, nbro: nb?.d ?? null, nbroErr: nb ? !nb.d : false, isSL: !!nb } }); setQuakes(q) } })
     return () => { off = true }
   }, [scope, tick]) // eslint-disable-line
 
@@ -154,7 +157,7 @@ export default function App() {
     return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), confidence: buildConfidence(data.main, sources), n: nowIndex(data.main) }
   }, [data, lang])
 
-  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
+  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
   const urgentLocal = useMemo(() => important(messages), [messages])
 
   const cur = data?.main.current
