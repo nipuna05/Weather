@@ -29,6 +29,10 @@ Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP a
 
 **Pakistan is not connected.** PMD's CAP feed (`pk-pmd-en` on the WMO Alert Hub) carries only general rain and snow advisories with no landslide wording, `cap.pmd.gov.pk` and `www.pmd.gov.pk` did not answer, and NDMA Pakistan publishes weather advisories as PDFs with no landslide data feed. The other Pakistani WMO Hub feeds are old sample data.
 
+**Vietnam is not connected.** NCHMF publishes landslide and flash-flood risk on a map site (`luquetsatlo.nchmf.gov.vn`, CORS open) whose data does not come from a documented interface I could find (the page script loads it by itself, with MQTT support), its CAP site (`pubcap.nchmf.gov.vn`) sits behind a bot challenge and is not worked around, and the Vietnamese feeds on the WMO Alert Hub are old sample data (a Rwanda flood from 2015).
+
+**Thailand is not connected.** TMD's CAP feed (`www.tmd.go.th/en/api/xml/CAP`, live, last built 22 Dec 2026) is empty today, so its item layout and any landslide wording are unseen; TMD issues weather warnings, while landslide warnings come from DMR and DDPM, whose open data is static GIS layers (susceptibility, safe areas) and news releases, not a warning feed. A parser written blind would be a guess. The Thai WMO Alert Hub feeds are old sample data. If TMD's feed ever shows alerts that mention landslides, it could be added the same way as Bangladesh (`worker/bangladesh.js`).
+
 **Indonesia is not connected.** BMKG (`bmkg.go.id`) answered 403 Forbidden, the WMO Alert Hub feeds for Indonesia and Nepal are old sample data (a Rwanda flood from 2015), and the geological agency's MAGMA Indonesia service has no public data interface that could be found. It is not worked around.
 
 ## Known limits
