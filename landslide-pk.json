@@ -1,0 +1,35 @@
+{
+ "checked": "2026-12-22",
+ "read": 5,
+ "advisories": [
+  {
+   "url": "https://www.ndma.gov.pk//storage/advisories/December2026/6b23d5d121c2f.pdf",
+   "issued": "2026-12-16T19:00:00.000Z",
+   "from": "2026-12-18T19:00:00.000Z",
+   "to": "2026-12-21T18:59:00.000Z",
+   "assumed": false,
+   "subject": "Rain/ Snowfall Predicted in Upper and Central Parts of the Country from 19th (Night) to 21st December 2026",
+   "impacts": [
+    {
+     "text": "Moderate to Heavy snowfall/rainfall may cause road closure due to landslides/ avalanche in vulnerable areas of upper Khyber Pakhtunkhwa (Dir, Chitral, Swat, Kohistan, Buner, Battagram, Mansehra, Haripur, Abbottabad), Gilgit-Baltistan, Murree, Galliyat and Kashmir during the forecast period.",
+     "areas": [
+      "Dir",
+      "Chitral",
+      "Swat",
+      "Kohistan",
+      "Buner",
+      "Battagram",
+      "Mansehra",
+      "Haripur",
+      "Abbottabad",
+      "Gilgit-Baltistan",
+      "Murree",
+      "Galliyat",
+      "Kashmir"
+     ],
+     "level": "yellow"
+    }
+   ]
+  }
+ ]
+}
