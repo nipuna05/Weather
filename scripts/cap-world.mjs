@@ -42,7 +42,7 @@ await pool(WORLD_SOURCES, 6, async (s) => {
     row.items = (j.hoje?.length || 0) + (j.futuro?.length || 0); row.alerts = a.length; row.ok = true
     a.forEach((x) => { x.country = 'Brazil' })
     alerts.push(...a)
-  } catch (e) { row.error = String(e.message || e).slice(0, 120) }
+  } catch (e) { row.error = String(e.message || e).slice(0, 60) + (e.cause ? ' (' + String(e.cause.code || e.cause.message || e.cause).slice(0, 60) + ')' : '') }
 }
 sources.sort((a, b) => a.country.localeCompare(b.country))
 const failed = sources.filter((s) => !s.ok)
