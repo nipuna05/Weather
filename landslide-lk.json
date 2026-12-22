@@ -1,0 +1,95 @@
+{
+ "source": "NBRO Landslide Early Warning, published by the Disaster Management Centre of Sri Lanka",
+ "latest": {
+  "messageId": "LEWM-15-12-2026-1600-14",
+  "update": 14,
+  "validFrom": "2026-12-15T16:00:00+05:30",
+  "validTo": "2026-12-16T16:00:00+05:30",
+  "districts": [
+   {
+    "district": "Kandy",
+    "levels": {
+     "yellow": [
+      {
+       "name": "Medadumbara"
+      },
+      {
+       "name": "Panvila"
+      },
+      {
+       "name": "Deltota"
+      },
+      {
+       "name": "Ududumbara"
+      },
+      {
+       "name": "Pathahewaheta"
+      },
+      {
+       "name": "Minipe"
+      }
+     ],
+     "amber": [],
+     "red": []
+    }
+   },
+   {
+    "district": "Kegalle",
+    "levels": {
+     "yellow": [
+      {
+       "name": "Ruwanwella",
+       "fresh": true
+      },
+      {
+       "name": "Warakapola",
+       "fresh": true
+      },
+      {
+       "name": "Rambukkana",
+       "fresh": true
+      },
+      {
+       "name": "Dehiowita",
+       "fresh": true
+      },
+      {
+       "name": "Deraniyagala",
+       "fresh": true
+      }
+     ],
+     "amber": [],
+     "red": []
+    }
+   },
+   {
+    "district": "Ratnapura",
+    "levels": {
+     "yellow": [
+      {
+       "name": "Balangoda",
+       "fresh": true
+      },
+      {
+       "name": "Kaltota",
+       "fresh": true
+      },
+      {
+       "name": "Kuruwita",
+       "fresh": true
+      },
+      {
+       "name": "Imbulpe",
+       "fresh": true
+      }
+     ],
+     "amber": [],
+     "red": []
+    }
+   }
+  ],
+  "issued": "2026-12-15T16:00:00+05:30",
+  "url": "https://www.dmc.gov.lk/images/dmcreports/Landslide_early_warning_report_at_1600hrs_on_2026__1797331531.pdf"
+ },
+ "previous": []
+}
