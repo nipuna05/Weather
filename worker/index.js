@@ -10,6 +10,7 @@ import { sachetAlerts } from './india.js'
 import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
 import { parseBmdRss, parseBmdCap, bmdAlerts } from './bangladesh.js'
 import { metarStations, metarBox } from './metar.js'
+import { ndmaAlerts } from './pakistan.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -344,6 +345,18 @@ async function bangladesh(lat, lon, now, req, ctx) {
   if (items.length && caps.every((c) => c === undefined)) throw new Error('bmd caps') // nothing readable: do not claim all clear
   return bmdAlerts(caps.filter(Boolean), lat, lon, now, place)
 }
+// ---- Pakistan: NDMA weather advisories that name landslide risk by district (PDFs read hourly into landslide-pk.json by a GitHub job) ----
+const PK_SNAPSHOT = 'https://raw.githubusercontent.com/nipuna05/Weather/data/landslide-pk.json'
+async function pakistan(lat, lon, now, req, ctx) {
+  const a = await placeAt(lat, lon, ctx)
+  if (a.country_code !== 'pk') return null // the box also covers India, Afghanistan, Iran and the sea
+  const r = await fetch(PK_SNAPSHOT, { cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!r.ok) throw new Error('pk snapshot ' + r.status) // no file: never claim all clear
+  const d = await r.json()
+  if (!Array.isArray(d.advisories) || !d.checked) throw new Error('pk snapshot format')
+  if (now - Date.parse(d.checked + 'T23:59:59Z') > 3 * 86400e3) throw new Error('pk snapshot is old') // the hourly job has stopped: not an all clear
+  return ndmaAlerts(d.advisories, a, now)
+}
 // A feed's `caveat` code is returned in the response; the app shows the matching note next to an empty result (the feed is connected but rarely carries landslide alerts, so "no alert" is weak evidence).
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
@@ -352,6 +365,7 @@ const LANDSLIDE_FEEDS = [
   { id: 'tw', country: 'Taiwan', box: [21.7, 118, 26.4, 122.3], run: taiwan },
   { id: 'in', country: 'India', box: [6.5, 68, 37.2, 97.5], run: india },
   { id: 'bd', country: 'Bangladesh', box: [20.5, 88, 26.7, 92.8], run: bangladesh, caveat: 'BD' },
+  { id: 'pk', country: 'Pakistan', box: [23.5, 60.8, 37.2, 77.9], run: pakistan, caveat: 'PK' },
   { id: 'np', country: 'Nepal', box: [26.3, 80, 30.5, 88.3], run: nepal, caveat: 'NP' },
 ]
 

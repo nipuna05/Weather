@@ -7,6 +7,7 @@ export const LANDSLIDE_OFFICIAL = [
   { cc: 'IN', country: 'India', agency: 'NDMA Sachet (national CAP alerts)', how: 'names', mins: 10, flag: 'unseen', url: 'https://sachet.ndma.gov.in' },
   { cc: 'NP', country: 'Nepal', agency: 'BIPAD portal (Government of Nepal)', how: 'area', mins: 10, flag: 'weak', url: 'https://bipadportal.gov.np' },
   { cc: 'BD', country: 'Bangladesh', agency: 'BMD rain warnings that mention landslides', how: 'area', mins: 10, flag: 'rainOnly', url: 'https://cap.bmd.gov.bd' },
+  { cc: 'PK', country: 'Pakistan', agency: 'NDMA weather advisories that name landslide risk', how: 'names', mins: 70, flag: 'advisory', url: 'https://ndma.gov.pk/advisories' },
   { cc: 'NO', country: 'Norway', agency: 'NVE / Varsom landslide warnings', how: 'area', mins: 10, url: 'https://www.varsom.no' },
   { cc: 'HK', country: 'Hong Kong', agency: 'Hong Kong Observatory Landslip Warning', how: 'whole', mins: 10, flag: 'unseen', url: 'https://www.hko.gov.hk' },
   { cc: 'JP', country: 'Japan', agency: 'JMA landslide warnings (土砂災害警戒情報)', how: 'muni', mins: 10, flag: 'jp', url: 'https://www.jma.go.jp' },
@@ -15,7 +16,6 @@ export const LANDSLIDE_OFFICIAL = [
 
 // Countries asked about and checked, with the reason there is no official landslide feed in the app yet.
 export const LANDSLIDE_MISSING = [
-  { country: 'Pakistan', why: 'noLandslide' },
   { country: 'Indonesia', why: 'blocked' },
   { country: 'Philippines', why: 'blocked' },
   { country: 'Vietnam', why: 'noApi' },

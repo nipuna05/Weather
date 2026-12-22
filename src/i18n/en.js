@@ -308,7 +308,7 @@ export default {
 "ls.o.red":"Red",
 "ls.cav.BD":"No landslide warning is published for this spot, and here that is weak evidence of safety: Bangladesh's Meteorological Department (BMD) has no landslide warning of its own. Its heavy-rainfall warnings for the Chattogram hill districts sometimes say that landslides may occur, and only those are shown here, labelled as rain warnings. Check BMD (bmd.gov.bd) and the local administration, especially in hilly areas during heavy rain.",
 "ls.cav.NP":"No landslide alert is published for this spot, and here that is weak evidence of safety: Nepal's national portal (BIPAD) has issued only two landslide alerts in its archive, both in 2019. Almost all of its alerts are river floods and heavy rain. Check the Department of Hydrology and Meteorology (dhm.gov.np) and the Department of Mines and Geology, especially in the monsoon.",
-"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, India, Nepal, Bangladesh, Norway, Hong Kong, Japan, Taiwan). Check your national geological or disaster agency.",
+"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, India, Nepal, Bangladesh, Pakistan, Norway, Hong Kong, Japan, Taiwan). Check your national geological or disaster agency.",
 "cvg.title":"Coverage: official vs estimated",
 "cvg.intro":"Some information here comes from a government agency, and some is worked out by SkyPulse from forecast models. This page shows which is which, for your place and for every country.",
 "cvg.official":"Official",
@@ -383,4 +383,6 @@ export default {
 "near.v.seen":"✔ Observed: {name} airport reports fog now (visibility about {v} m, {min} min ago).",
 "near.v.contra":"⚠ Not seen: {name} airport reports {km} km visibility now, so this is unconfirmed.",
 "near.v.context":"Latest report at {name} airport: visibility {km} km, no fog reported yet.",
+"ls.cav.PK":"No landslide advisory names this spot, and that is weak evidence of safety: NDMA Pakistan has no landslide warning of its own. It mentions landslides only inside its rain and snow advisories (PDF files), and only those are shown here. Check NDMA (ndma.gov.pk), your provincial disaster authority (PDMA) and the Geological Survey of Pakistan, especially in the monsoon and after heavy snow.",
+"cvg.flag.advisory":"NDMA has no landslide warning of its own: only its rain and snow advisories that name landslide risk by district are shown (read from PDF files, hourly).",
 }
