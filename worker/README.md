@@ -13,6 +13,10 @@ MeteoAlarm's warning feeds (https://feeds.meteoalarm.org) send no CORS headers, 
 
 The Disaster Management Centre (dmc.gov.lk) has no machine-readable alert feed, so the Worker reads its public report listings (weather advisories, landslide early warnings, river water level reports) and its Emergency Warnings RSS, and returns title, time and link. The bulletins themselves are PDFs; the app links to them and does not read them. Only a weather advisory is shown as a "watch", and an item in the DMC Emergency Warnings list as a "warning". Landslide and river-level reports are shown as information. If the DMC site changes its layout, this route will need updating.
 
+## Landslide warnings (`GET /landslide?lat=..&lon=..`)
+
+Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP alerts, matched by polygon) and **Hong Kong** (HKO Landslip Warning, whole territory). Returns `{ status, covered, failed, alerts }`; `covered` lists the agencies that apply to that place, so the app can tell "no warning" from "no feed". To add a country, write a function in `worker/index.js` and add it to `LANDSLIDE_FEEDS` with a rough bounding box. The Hong Kong feed was written from the HKO documentation and has not been seen with a live Landslip Warning in force.
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

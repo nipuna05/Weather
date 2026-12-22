@@ -5,7 +5,7 @@ import { nbroActive, caine } from '../lib/landslide'
 const COLOR = { low: '#22c55e', watch: '#eab308', elevated: '#f97316', high: '#ef4444', yellow: '#eab308', amber: '#f97316', red: '#ef4444' }
 
 // Landslides: the rainfall outlook works anywhere in the world (a model); Sri Lanka also gets the official NBRO district warnings.
-export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area }) {
+export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, official }) {
   useLang()
   const mine = loc && isSL ? districtOf(loc) : null
   const active = nbroActive(nbro?.latest)
@@ -43,6 +43,22 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area })
         </div>
       )}
 
+      {official && official.covered.length > 0 && (
+        <div className="ls-official">
+          <h3>🏛️ {t('ls.national', { who: official.covered.join(', ') })}</h3>
+          {official.alerts.length === 0 && <p>✅ {t('ls.nationalNone', { who: official.covered.join(', ') })}</p>}
+          {official.failed.length > 0 && <p className="muted small">{t('ls.nationalFailed', { who: official.failed.join(', ') })}</p>}
+          {official.alerts.map((a) => (
+            <div key={a.id} className="ls-d">
+              <div className="ls-dh"><b>{a.title}</b><span className="rv-badge" style={{ background: COLOR[{ yellow: 'yellow', orange: 'amber', red: 'red' }[a.level]] }}>{t('ls.o.' + a.level)}</span></div>
+              <small className="muted">{a.source}{a.area ? ' · ' + a.area : ''}{a.until ? ' · ' + t('news.until', { t: fmtDateTime(a.until) }) : ''}</small>
+              <p className="small">{a.text}</p>
+              {a.url && <a className="chip" href={a.url} target="_blank" rel="noreferrer">↗</a>}
+            </div>
+          ))}
+        </div>
+      )}
+      {official && official.covered.length === 0 && !isSL && <p className="muted small">{t('ls.nationalNo')}</p>}
       {model && (
         <div className="ls-model">
           <h3>🌍 {t('ls.model')}</h3>

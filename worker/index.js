@@ -150,10 +150,68 @@ async function sriLanka() {
   return { status: 'ok', emergency: res[0].status === 'fulfilled' ? res[0].value : null, reports, failed, updated: new Date().toISOString() }
 }
 
+// ---- Official landslide warnings from national agencies (GET /landslide?lat=..&lon=..) ----
+// Norway: NVE / Varsom landslide warnings (CAP with polygons). Hong Kong: HKO Landslip Warning.
+// To add a country: write a function (lat, lon, now) -> alerts[] and register it in LANDSLIDE_FEEDS with its rough bounding box.
+const NVE = 'https://api01.nve.no/hydrology/forecast/landslide/v1.0.10/api/'
+const xtag = (s, tag) => { const m = s.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim() : '' }
+const xmlText = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+const dayStr = (ms) => new Date(ms).toISOString().slice(0, 10)
+const COLOUR = { yellow: 'watch', orange: 'warning', red: 'extreme' }
+
+async function nve(lat, lon, now) {
+  const feedRes = await fetch(`${NVE}Cap/Feed/${dayStr(now - 6 * 86400e3)}/${dayStr(now + 86400e3)}`, { cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!feedRes.ok) throw new Error('nve feed ' + feedRes.status)
+  const ids = [...new Set([...(await feedRes.text()).matchAll(/Cap\/Id\/([\w.]+)/g)].map((m) => m[1]))].slice(-24)
+  const out = []
+  const docs = await Promise.allSettled(ids.map((id) => fetch(`${NVE}Cap/Id/${id}`, { cf: { cacheTtl: 900, cacheEverything: true } }).then((r) => (r.ok ? r.text() : Promise.reject(new Error('cap ' + r.status))))))
+  for (const d of docs) {
+    if (d.status !== 'fulfilled') continue
+    const xml = d.value
+    if (/<status>(?!Actual)/.test(xml) || /<msgType>Cancel/.test(xml)) continue
+    const infos = xml.split('<info>').slice(1).map((s) => s.split('</info>')[0])
+    const info = infos.find((i) => /<language>en/i.test(i)) || infos[0]
+    if (!info) continue
+    const exp = Date.parse(xtag(info, 'expires')), onset = Date.parse(xtag(info, 'onset') || xtag(info, 'effective'))
+    if ((exp && exp < now) || (onset && onset > now + 36 * 3600e3)) continue
+    const inside = [...info.matchAll(/<polygon>([^<]+)<\/polygon>/g)].some((p) => inCapPolygon(lat, lon, p[1]))
+    if (!inside) continue
+    const lvl = (info.match(/awareness_level<\/valueName><value>\s*\d;\s*(\w+)/i) || [])[1]?.toLowerCase()
+    if (!COLOUR[lvl]) continue
+    const ev = (info.match(/eventAwarenessName<\/valueName><value>([^<]*)/) || [])[1] || xtag(info, 'event')
+    out.push({ id: xtag(xml, 'identifier'), source: 'NVE (Varsom), Norway', level: lvl, severity: COLOUR[lvl], title: xmlText(ev), text: xmlText([xtag(info, 'headline'), xtag(info, 'description'), xtag(info, 'instruction')].filter(Boolean).join(' ')).slice(0, 700), area: xmlText(xtag(info.slice(info.indexOf('<area>')), 'areaDesc')), from: xtag(info, 'onset') || xtag(info, 'effective') || null, until: xtag(info, 'expires') || null, language: xtag(info, 'language'), url: xtag(info, 'web') || null })
+  }
+  return out
+}
+
+async function hko(lat, lon, now) {
+  const r = await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en', { cf: { cacheTtl: 120, cacheEverything: true } })
+  if (!r.ok) throw new Error('hko ' + r.status)
+  const d = await r.json()
+  return Object.entries(d).filter(([code, v]) => (code === 'WL' || /landslip/i.test(v?.name || '')) && v.actionCode !== 'CANCEL').map(([code, v]) => ({
+    id: 'hko-' + code + '-' + (v.issueTime || ''), source: 'Hong Kong Observatory', level: 'warning', severity: 'warning', title: v.name || 'Landslip Warning',
+    text: 'The Landslip Warning is in force for Hong Kong. Stay away from steep slopes and follow the Observatory and Geotechnical Engineering Office advice.', area: 'Hong Kong', from: v.issueTime || null, until: null, language: 'en', url: 'https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm',
+  }))
+}
+const LANDSLIDE_FEEDS = [
+  { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
+  { id: 'hko', country: 'Hong Kong', box: [22.1, 113.8, 22.6, 114.5], run: hko },
+]
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req, env), 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } })
     const u = new URL(req.url), q = u.searchParams
+    if (u.pathname === '/landslide') {
+      const la = Number(q.get('lat')), lo = Number(q.get('lon'))
+      if (!Number.isFinite(la) || !Number.isFinite(lo)) return json({ status: 'bad-request' }, req, env, 0)
+      const feeds = LANDSLIDE_FEEDS.filter((f) => la >= f.box[0] && la <= f.box[2] && lo >= f.box[1] && lo <= f.box[3])
+      if (!feeds.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
+      const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now())))
+      const alerts = [], failed = []
+      res.forEach((r, i) => { if (r.status === 'fulfilled') alerts.push(...r.value); else failed.push(feeds[i].country) })
+      return json({ status: failed.length === feeds.length ? 'error' : 'ok', covered: feeds.map((f) => f.country), failed, alerts, updated: new Date().toISOString() }, req, env, 180)
+    }
     if (u.pathname === '/lk') {
       try { return json(await sriLanka(), req, env, 300) } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
     }

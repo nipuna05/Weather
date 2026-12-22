@@ -84,6 +84,17 @@ async function landslides(cfg, memo) {
         notify(k, fill(cfg.strings.slideTitle, { place: p.city }), fill(cfg.strings.slideBody, { lvl: lvl === 'red' ? cfg.strings.lvlRed : cfg.strings.lvlAmber, d: p.district }))
       }
     }
+    if (cfg.proxy) { // official national warnings (Norway NVE, Hong Kong HKO) through the proxy
+      try {
+        const o = await (await fetch(cfg.proxy + '/landslide?lat=' + p.lat.toFixed(3) + '&lon=' + p.lon.toFixed(3))).json()
+        for (const a of (o.alerts || [])) {
+          const k = 'slideo:' + p.id + ':' + a.id
+          if (a.level === 'yellow' || memo[k]) continue
+          memo[k] = now
+          notify(k, fill(cfg.strings.slideTitle, { place: p.city }), String(a.title + ' - ' + (a.area || '')).slice(0, 200))
+        }
+      } catch (e) { /* skip */ }
+    }
     if (p.relief != null && p.relief >= 350) {
       const k = 'slidem:' + p.id
       if (memo[k] && now - memo[k] < 12 * 3600e3) continue

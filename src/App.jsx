@@ -8,7 +8,7 @@ import Updates from './components/Updates'
 import Nowcast from './components/Nowcast'
 import RiversCard from './components/RiversCard'
 import LandslideCard from './components/LandslideCard'
-import { fetchLandslideModel, fetchNbro } from './lib/landslide'
+import { fetchLandslideModel, fetchNbro, fetchOfficialLandslides } from './lib/landslide'
 import { DISTRICTS } from './data/lkdistricts'
 import { fetchRivers, inSriLanka } from './lib/rivers'
 import { km as kmBetween } from './lib/api'
@@ -126,9 +126,10 @@ export default function App() {
       wide ? Promise.resolve({ items: [], ok: {} }) : fetchHazards(geo.lat, geo.lon, radius).catch(() => ({ items: [], ok: {} })),
       fetchQuakeFeatures().catch(() => []),
       isCity ? fetchLandslideModel(loc.lat, loc.lon).catch(() => null) : Promise.resolve(undefined),
+      isCity ? fetchOfficialLandslides(loc.lat, loc.lon).catch(() => null) : Promise.resolve(undefined),
       slNow ? fetchNbro().then((d) => ({ d }), () => ({ d: null })) : Promise.resolve(undefined),
       (isCity ? inSriLanka(loc.lat, loc.lon) : scope.path[2] === 'Sri Lanka') ? fetchRivers().then((r) => r.map((x) => ({ ...x, d: kmBetween(geo.lat, geo.lon, x.lat, x.lon) }))).catch(() => null) : Promise.resolve(undefined),
-    ]).then(([o, h, q, lm, nb, rv]) => { if (!off) { setFeeds({ official: o, haz: h, rivers: rv, landslide: { model: lm ?? null, nbro: nb?.d ?? null, nbroErr: nb ? !nb.d : false, isSL: !!nb } }); setQuakes(q) } })
+    ]).then(([o, h, q, lm, lo, nb, rv]) => { if (!off) { setFeeds({ official: o, haz: h, rivers: rv, landslide: { model: lm ?? null, official: lo ?? null, nbro: nb?.d ?? null, nbroErr: nb ? !nb.d : false, isSL: !!nb } }); setQuakes(q) } })
     return () => { off = true }
   }, [scope, tick]) // eslint-disable-line
 
@@ -248,7 +249,7 @@ export default function App() {
       )}
       {activeTab === 'updates' && <Updates onSeen={(d) => setUnread(hasUnread(d))} />}
 
-      {activeTab === 'news' && feeds?.landslide && (isCity || feeds.landslide.isSL) && <LandslideCard loc={isCity ? loc : null} model={feeds.landslide.model} nbro={feeds.landslide.nbro} nbroErr={feeds.landslide.nbroErr} isSL={feeds.landslide.isSL} area={!isCity && scope.path[3] ? { districts: DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) } : null} />}
+      {activeTab === 'news' && feeds?.landslide && (isCity || feeds.landslide.isSL) && <LandslideCard loc={isCity ? loc : null} model={feeds.landslide.model} official={feeds.landslide.official} nbro={feeds.landslide.nbro} nbroErr={feeds.landslide.nbroErr} isSL={feeds.landslide.isSL} area={!isCity && scope.path[3] ? { districts: DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) } : null} />}
       {activeTab === 'news' && feeds?.rivers !== undefined && <RiversCard rivers={feeds.rivers} isCity={isCity} place={label} />}
       {activeTab === 'news' && (
         <News msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}

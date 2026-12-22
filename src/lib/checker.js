@@ -2,7 +2,7 @@ import { analyseNowcast, fetchNowcast } from './nowcast'
 import { fetchOfficial } from './warnings'
 import { fetchRivers } from './rivers'
 import { nearbyRivers } from './notify'
-import { fetchLandslideModel, fetchNbro, NBRO_SEVERITY, nbroActive, nbroDistrict } from './landslide'
+import { fetchLandslideModel, fetchNbro, fetchOfficialLandslides, NBRO_SEVERITY, nbroActive, nbroDistrict } from './landslide'
 import { districtOf } from '../data/lkdistricts'
 import { inSriLanka } from './rivers'
 import { show } from './notify'
@@ -25,6 +25,11 @@ export async function checkSavedPlaces(places, settings) {
         if (d && NBRO_SEVERITY[d.level] !== 'watch') {
           const k = `slide:${p.id}:${nbro.latest.messageId}:${d.level}`
           if (!memo[k]) { mark(memo, k); await show(t('ls.ntfTitle', { place: p.city }), t('ls.ntfBody', { lvl: t('ls.' + d.level), d: dist.name }), k) }
+        }
+        const off = await fetchOfficialLandslides(p.lat, p.lon).catch(() => null)
+        for (const a of off?.alerts ?? []) {
+          const k3 = `slideo:${p.id}:${a.id}`
+          if (a.level !== 'yellow' && !memo[k3]) { mark(memo, k3); await show(t('ls.ntfTitle', { place: p.city }), `${a.title} - ${a.area || ''}`.slice(0, 200), k3) }
         }
         const m = await fetchLandslideModel(p.lat, p.lon)
         const k2 = 'slidem:' + p.id

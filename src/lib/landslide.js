@@ -1,3 +1,5 @@
+import { METEOALARM_URL } from './warnings'
+
 
 // ---------- 1. Worldwide: rainfall outlook for landslides (a model of rain and terrain, NOT an official warning) ----------
 // Rule of thumb from Caine (1980), a global lower threshold for rain-triggered shallow landslides and debris flows:
@@ -71,3 +73,14 @@ export function nbroDistrict(rep, name) {
   return level ? { level, levels: d.levels } : null
 }
 export const NBRO_SEVERITY = { yellow: 'watch', amber: 'warning', red: 'extreme' }
+
+// ---------- 3. Official national landslide warnings through the proxy (Norway NVE, Hong Kong HKO; see worker/) ----------
+export const OFFICIAL_SEVERITY = { yellow: 'watch', orange: 'warning', red: 'extreme' }
+export async function fetchOfficialLandslides(lat, lon) {
+  if (!METEOALARM_URL) return null
+  const r = await fetch(`${METEOALARM_URL}/landslide?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)
+  if (!r.ok) throw new Error('landslide proxy ' + r.status)
+  const d = await r.json()
+  if (d.status === 'error') throw new Error('landslide feeds unavailable')
+  return d.status === 'ok' ? { covered: d.covered, failed: d.failed || [], alerts: d.alerts } : { covered: [], failed: [], alerts: [] }
+}

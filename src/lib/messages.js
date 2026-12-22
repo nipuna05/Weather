@@ -1,6 +1,6 @@
 import { ago, fmtDate, fmtTime, kindName, t } from '../i18n'
 import { districtOf } from '../data/lkdistricts'
-import { NBRO_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
+import { NBRO_SEVERITY, OFFICIAL_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
 const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
 import { km } from './api'
 import { whereIs } from './places'
@@ -27,6 +27,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
       out.push({ id: 'nbro' + name + d.level + rep.messageId, kind: 'official', severity: NBRO_SEVERITY[d.level], title: '⛰️ ' + t('ls.msgOfficial', { d: name, lvl: t('ls.' + d.level) }), text: d.levels[d.level].map((x) => x.name).join(', '), source: 'NBRO · Disaster Management Centre (Sri Lanka)', area: name, where: name, until: rep.validTo, when: Date.parse(rep.issued), url: rep.url })
     }
   }
+  for (const a of ls?.official?.alerts ?? []) out.push({ id: 'lso' + a.id, kind: 'official', severity: OFFICIAL_SEVERITY[a.level] || 'watch', title: '⛰️ ' + a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url })
   if (ls?.model && (ls.model.level === 'elevated' || ls.model.level === 'high')) {
     const m = ls.model
     out.push({ id: 'lsm' + m.level, kind: 'forecast', severity: m.level === 'high' ? 'warning' : 'watch', title: '⛰️ ' + t('ls.msgModel', { lvl: t('ls.m.' + m.level) }), text: t('ls.msgModelText', { mm: Math.round(m.mm), D: m.D, th: Math.round(caine(m.D)), when: fmtTime(m.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }), extra: t('ls.modelNote'), source: t('news.calc'), when: m.peakT })

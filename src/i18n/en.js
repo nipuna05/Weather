@@ -298,4 +298,11 @@ export default {
 "ls.ntfBody":"{lvl} for {d} district (NBRO). Open the app for the divisions affected.",
 "ls.ntfModelBody":"Heavy rain on steep ground is forecast. This is a calculated risk, not an official warning.",
 "ntf.slide":"Landslide warnings (Sri Lanka official) and heavy-rain landslide risk",
+"ls.national":"Official national warnings: {who}",
+"ls.nationalNone":"No landslide warning in force for this spot ({who}).",
+"ls.nationalFailed":"Could not reach: {who}.",
+"ls.o.yellow":"Yellow",
+"ls.o.orange":"Orange",
+"ls.o.red":"Red",
+"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, Norway, Hong Kong). Check your national geological or disaster agency.",
 }
