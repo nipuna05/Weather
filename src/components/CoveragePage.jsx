@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
-import { ISSUES_URL, LANDSLIDE_MISSING, LANDSLIDE_OFFICIAL, WEATHER_OFFICIAL } from '../lib/coverage'
+import { ISSUES_URL, LANDSLIDE_MISSING, LANDSLIDE_OFFICIAL, VOLCANO_MISSING, VOLCANO_OFFICIAL, WEATHER_OFFICIAL } from '../lib/coverage'
 
 const Badge = ({ kind }) => <span className={'cvg-badge ' + kind}>{kind === 'official' ? '🏛️ ' + t('cvg.official') : kind === 'global' ? '🌍 ' + t('cvg.global') : '📊 ' + t('cvg.estimated')}</span>
 
@@ -39,7 +39,7 @@ export default function CoveragePage({ open, onClose, place, official, landslide
         )}
 
         <nav className="cvg-tabs" role="tablist">
-          {['landslide', 'weather'].map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t('cvg.tab.' + k)}</button>)}
+          {['landslide', 'weather', 'volcano'].map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t('cvg.tab.' + k)}</button>)}
         </nav>
 
         {tab === 'landslide' && (
@@ -73,6 +73,22 @@ export default function CoveragePage({ open, onClose, place, official, landslide
             <h3>{t('cvg.estAll')}</h3>
             <p className="muted small">{t('cvg.estWeatherText')}</p>
             {hasRivers !== false && <><h3>{t('cvg.row.river')}</h3><p className="muted small">{t('cvg.riverText')}</p></>}
+          </>
+        )}
+
+        {tab === 'volcano' && (
+          <>
+            <p className="muted small">{t('cvg.vo.intro')}</p>
+            <h3>{t('cvg.connected')} ({VOLCANO_OFFICIAL.length})</h3>
+            {VOLCANO_OFFICIAL.map((c) => (
+              <article key={c.id} className="cvg-c">
+                <div className="cvg-ch"><b>{c.country}</b><a className="linkish" href={c.url} target="_blank" rel="noreferrer">↗</a></div>
+                <small>{c.agency}</small>
+                <small className="muted">{t('cvg.vo.' + c.how)}</small>
+              </article>
+            ))}
+            <h3>{t('cvg.missing')} ({VOLCANO_MISSING.length})</h3>
+            {VOLCANO_MISSING.map((c) => <article key={c.country} className="cvg-c miss"><div className="cvg-ch"><b>{c.country}</b></div><small className="muted">{t('cvg.vo.miss.' + c.why)}</small></article>)}
           </>
         )}
 

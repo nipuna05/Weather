@@ -29,3 +29,14 @@ export const LANDSLIDE_MISSING = [
 export const WEATHER_OFFICIAL = () => OFFICIAL.map((f) => ({ country: f.country, agency: f.agency }))
 
 export const ISSUES_URL = 'https://github.com/nipuna05/Weather/issues'
+
+// Volcano alert levels. "live" = polled every 10 min and can notify; "weekly" = digest of agency reports, last 14 days only, never notifies.
+export const VOLCANO_OFFICIAL = [
+  { id: 'usgs', country: 'United States', agency: 'USGS Volcano Hazards Program (Hawaiian, Alaska, Cascades, Yellowstone and other observatories)', how: 'live', url: 'https://volcanoes.usgs.gov/' },
+  { id: 'geonet', country: 'New Zealand', agency: 'GeoNet, GNS Science (alert levels 0-5)', how: 'live', url: 'https://www.geonet.org.nz/volcano' },
+  { id: 'gvp', country: 'Worldwide', agency: 'Smithsonian / USGS Weekly Volcanic Activity Report (summarises PVMBG, Phivolcs, JMA, INGV and other agencies)', how: 'weekly', url: 'https://volcano.si.edu/reports_weekly.cfm' },
+]
+export const VOLCANO_MISSING = [
+  { country: 'Indonesia (PVMBG)', why: 'blocked' }, { country: 'Philippines (Phivolcs)', why: 'noApi' },
+  { country: 'Japan (JMA)', why: 'unchecked' }, { country: 'Italy (INGV)', why: 'unchecked' }, { country: 'Iceland (IMO)', why: 'unchecked' }, { country: 'Mexico (CENAPRED)', why: 'unchecked' },
+]

@@ -11,6 +11,7 @@ import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
 import { parseBmdRss, parseBmdCap, bmdAlerts } from './bangladesh.js'
 import { metarStations, metarBox } from './metar.js'
 import { parseCad, mergeSpace, spaceUrl, SPACE_QUERIES } from './space.js'
+import { parseGvp } from './volcano.js'
 import { ndmaAlerts } from './pakistan.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
@@ -407,6 +408,14 @@ export default {
       }))
       if (parts.every((p) => p.status === 'rejected')) return json({ status: 'error', message: 'JPL unavailable' }, req, env, 0)
       return json({ status: parts.some((p) => p.status === 'rejected') ? 'partial' : 'ok', items: mergeSpace(parts.filter((p) => p.status === 'fulfilled').map((p) => p.value)), updated: new Date().toISOString() }, req, env, 1800)
+    }
+    if (u.pathname === '/volcano') { // Smithsonian/USGS weekly volcano digest (worldwide); a digest, not a live warning
+      try {
+        const r = await fetch('https://volcano.si.edu/news/WeeklyVolcanoRSS.xml', { headers: { 'User-Agent': 'SkyPulse-volcano (+https://github.com/nipuna05/Weather)' } })
+        if (!r.ok) throw new Error('gvp ' + r.status)
+        const xml = new TextDecoder('iso-8859-1').decode(await r.arrayBuffer())
+        return json({ status: 'ok', items: parseGvp(xml), issued: (/<pubDate>(.*?)<\/pubDate>/.exec(xml) || [])[1] ?? null, updated: new Date().toISOString() }, req, env, 3600)
+      } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
     }
     if (u.pathname === '/whereami') {
       // Approximate place of the visitor, from the network location Cloudflare already computes for every request (no third party, nothing stored).

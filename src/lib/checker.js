@@ -8,6 +8,9 @@ import { fetchLandslideModel, fetchNbro, fetchOfficialLandslides, NBRO_SEVERITY,
 import { districtOf } from '../data/lkdistricts'
 import { inSriLanka } from './rivers'
 import { show } from './notify'
+import { majorNotices } from './major'
+import { fetchEvents, fetchQuakeFeatures } from './mapdata'
+import { fetchVolcanoAlerts } from './volcano'
 import { t } from '../i18n'
 
 // Web only (the Android app uses the background runner). Remembers what was already sent so nothing is repeated.
@@ -47,6 +50,20 @@ export async function checkSavedPlaces(places, settings) {
         if (memo[k]) continue
         mark(memo, k)
         await show(t('ntf.riverTitle', { river: r.river, place: r.place }), t('ntf.riverBody', { peak: Math.round(r.peak), date: r.peakDate }), k)
+      }
+    } catch { /* try again next time */ }
+  }
+  if (settings.warn && places.length) {
+    // major events near a saved place: strong earthquakes / tsunami flag, official volcano Watch/Warning, red/orange cyclones and volcanoes (GDACS)
+    try {
+      const [quakes, events, vo] = await Promise.all([fetchQuakeFeatures().catch(() => []), fetchEvents().catch(() => []), fetchVolcanoAlerts().catch(() => ({ items: [] }))])
+      for (const n of majorNotices(places, { quakes, events, volcanoes: vo.items })) {
+        if (memo[n.key]) continue
+        mark(memo, n.key)
+        const m = n.kind === 'quake' ? [t('ntf.quakeTitle', { place: n.city, mag: n.mag.toFixed(1) }), t(n.tsunami ? 'ntf.quakeBodyT' : 'ntf.quakeBody', { where: n.where, d: n.d })]
+          : n.kind === 'volcano' ? [t('ntf.volcTitle', { place: n.city, name: n.name }), t('ntf.volcBody', { lvl: n.level, d: n.d })]
+          : [t('ntf.tcTitle', { place: n.city, name: n.name }), t('ntf.tcBody', { lvl: n.level, d: n.d })]
+        await show(m[0], m[1], n.key)
       }
     } catch { /* try again next time */ }
   }

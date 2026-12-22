@@ -39,6 +39,8 @@ Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP a
 
 **Rare space events (`/space`).** Asteroid flybys closer than 5 lunar distances and at least ~40 m across (or closer than 0.05 au and ~140 m), and comets closer than 0.3 au, in the next 30 / 90 days, from NASA/JPL's Close Approach Data API (no CORS header, hence the Worker). Cached 30 min. Usually empty: that is correct. Every object listed is a known, tracked flyby that misses Earth.
 
+**Volcano weekly digest (`/volcano`).** The Smithsonian/USGS Weekly Volcanic Activity Report parsed into items (volcano, country, coordinates, report period end, text). A weekly digest of what national agencies reported, not a live warning, and the feed can lag (on 22 Dec 2026 its newest report was for 26 Nov-2 Dec). The app shows only reports whose week ended in the last 14 days. Cached 1 h. USGS and GeoNet alert levels are read by the browser directly (they allow CORS).
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

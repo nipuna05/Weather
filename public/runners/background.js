@@ -1,5 +1,6 @@
 // Runs headless inside the Android app (Capacitor Background Runner): no DOM, no imports, no state between calls.
-// Checks the saved places for "rain soon", dense fog soon (estimated) and official warnings (US NWS, Europe via the MeteoAlarm proxy) and posts a notification.
+// Checks the saved places for "rain soon", dense fog soon (estimated), official warnings (US NWS, Europe via the MeteoAlarm proxy) and major events
+// nearby (strong earthquakes, official volcano alerts, red/orange cyclones) and posts a notification.
 // Limits: Canada and Norway warnings are not checked here; Android decides when this runs (about every 15-30 min, less on low battery).
 
 const WET = 0.1
@@ -72,6 +73,35 @@ async function fog(p, cfg, memo) {
   const v = Math.round(Math.max(...runs.map((r) => r.v)) / 10) * 10 // the less severe of the two
   memo[k] = now
   notify(k + now, fill(cfg.strings.fogTitle, { place: p.city }), fill(cfg.strings.fogBody, { v, from: new Date(Math.min(...runs.map((r) => r.from))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
+}
+
+// Major events near a saved place (same rules as src/lib/major.js, which cannot be imported here): earthquake M5.5+ within 300 km, M5.0+ within 100 km or a tsunami
+// flag within 500 km (last 12 h); official volcano alert Watch/Warning (USGS) or level 3+ (GeoNet) within 300 km; red/orange GDACS cyclone within 600 km, red/orange volcano within 300 km.
+const apart = (a, b, c, d) => { const R = Math.PI / 180; return 12742 * Math.asin(Math.sqrt(Math.sin(((c - a) * R) / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin(((d - b) * R) / 2) ** 2)) }
+async function getJson(url) { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.json() }
+async function major(cfg, memo) {
+  const now = Date.now()
+  const [qk, usgs, geo, gd] = await Promise.allSettled([getJson('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson'), getJson('https://volcanoes.usgs.gov/vsc/api/volcanoApi/elevated'), getJson('https://api.geonet.org.nz/volcano/val'), getJson('https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP')])
+  const vol = []
+  if (usgs.status === 'fulfilled') for (const v of usgs.value) { const sev = { WARNING: 3, WATCH: 2 }[String(v.alertLevel).toUpperCase()]; if (sev) vol.push({ id: 'usgs:' + v.volcanoCd + ':' + v.alertLevel, name: v.vName, level: v.alertLevel + ' · ' + v.colorCode, lat: Number(v.lat), lon: Number(v.long) }) }
+  if (geo.status === 'fulfilled') for (const f of geo.value.features || []) { const l = Number(f.properties.level); if (l >= 3) vol.push({ id: 'geonet:' + f.properties.volcanoID + ':' + l, name: f.properties.volcanoTitle, level: 'Level ' + l + ' · ' + f.properties.acc, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }) }
+  const ev = []
+  if (gd.status === 'fulfilled') for (const f of gd.value.features || []) { const p = f.properties; if (p.iscurrent !== 'false' && f.geometry && f.geometry.type === 'Point' && (p.alertlevel === 'Red' || p.alertlevel === 'Orange') && (p.eventtype === 'TC' || p.eventtype === 'VO')) ev.push({ id: 'g' + p.eventid + p.eventtype, type: p.eventtype, level: p.alertlevel, title: p.name, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }) }
+  const send = (k, title, body) => { if (memo[k]) return; memo[k] = now; notify(k, title, body) }
+  for (const p of cfg.places) {
+    if (qk.status === 'fulfilled') for (const f of qk.value.features) {
+      const q = f.properties, c = f.geometry.coordinates
+      if (now - q.time > 12 * 3600e3 || now < q.time - 600e3) continue
+      const d = Math.round(apart(p.lat, p.lon, c[1], c[0]))
+      if ((q.mag >= 5.5 && d <= 300) || (q.mag >= 5 && d <= 100) || (q.tsunami === 1 && d <= 500)) send('quake:' + p.id + ':' + f.id, fill(cfg.strings.quakeTitle, { place: p.city, mag: Number(q.mag).toFixed(1) }), fill(q.tsunami === 1 ? cfg.strings.quakeBodyT : cfg.strings.quakeBody, { where: q.place, d }))
+    }
+    for (const v of vol) { const d = Math.round(apart(p.lat, p.lon, v.lat, v.lon)); if (d <= 300) send('volc:' + p.id + ':' + v.id, fill(cfg.strings.volcTitle, { place: p.city, name: v.name }), fill(cfg.strings.volcBody, { lvl: v.level, d })) }
+    for (const e of ev) {
+      const d = Math.round(apart(p.lat, p.lon, e.lat, e.lon))
+      if (e.type === 'TC' && d <= 600) send('tc:' + p.id + ':' + e.id + ':' + e.level, fill(cfg.strings.tcTitle, { place: p.city, name: e.title }), fill(cfg.strings.tcBody, { lvl: e.level, d }))
+      if (e.type === 'VO' && d <= 300) send('volc:' + p.id + ':' + e.id + ':' + e.level, fill(cfg.strings.volcTitle, { place: p.city, name: e.title }), fill(cfg.strings.volcBody, { lvl: e.level, d }))
+    }
+  }
 }
 
 // River flood risk (Sri Lanka): GloFAS model flow via Open-Meteo, compared with each river's 1-in-5 / 1-in-20 year flow.
@@ -151,6 +181,7 @@ addEventListener('checkAlerts', async (resolve, reject) => {
     for (const k in memo) if (now - memo[k] > 3 * 86400e3) delete memo[k]
     if (cfg.settings.slide) { try { await landslides(cfg, memo) } catch (e) { /* next run */ } }
     if (cfg.settings.river) { try { await rivers(cfg, memo) } catch (e) { /* next run */ } }
+    if (cfg.settings.warn) { try { await major(cfg, memo) } catch (e) { /* next run */ } }
     for (const p of cfg.places) {
       if (cfg.settings.rain) { try { await rainSoon(p, cfg, memo) } catch (e) { /* next run */ } }
       if (cfg.settings.warn) { try { await warnings(p, cfg, memo) } catch (e) { /* next run */ } try { await fog(p, cfg, memo) } catch (e) { /* next run */ } }
