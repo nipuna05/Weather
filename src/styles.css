@@ -145,3 +145,9 @@ a{color:#7dd3fc;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{
 .rv-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;opacity:.9}
 .rv-peak{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px}
 .rv-mark{position:absolute;top:0;bottom:0;width:1px;background:#ffffff66}
+
+/* landslides */
+.landslide h3{margin:.6rem 0 .3rem;font-size:1rem}
+.ls-d{margin:.5rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#ffffff0d}.ls-d.mine{outline:1px solid #ffffff55}
+.ls-dh{display:flex;gap:.4rem;align-items:baseline;flex-wrap:wrap}.ls-line{display:flex;gap:.4rem;align-items:flex-start;margin-top:.2rem}
+.ls-dot{width:.6rem;height:.6rem;border-radius:50%;margin-top:.35rem;flex:none}

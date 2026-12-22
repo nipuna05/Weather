@@ -1,0 +1,45 @@
+name: Update Sri Lanka landslide warnings
+
+# Reads the latest NBRO landslide early warning PDF from the Disaster Management Centre (dmc.gov.lk), turns it into JSON
+# and publishes it on the "data" branch, where the app reads it (raw.githubusercontent.com allows browser requests).
+# A commit is made only when a new bulletin appears. GitHub may delay scheduled runs and pauses them after 60 days without repo activity.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: landslide-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Build landslide-lk.json
+        run: node scripts/landslide.mjs "$RUNNER_TEMP/landslide-lk.json"
+      - name: Publish to the data branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data
+            git worktree add "$RUNNER_TEMP/data" origin/data
+            cd "$RUNNER_TEMP/data"; git checkout -B data origin/data
+          else
+            git worktree add --detach "$RUNNER_TEMP/data"
+            cd "$RUNNER_TEMP/data"; git checkout --orphan data; git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp "$RUNNER_TEMP/landslide-lk.json" landslide-lk.json
+          git add landslide-lk.json
+          if git diff --cached --quiet; then echo "No new bulletin"; exit 0; fi
+          git commit -m "Landslide warnings: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin data

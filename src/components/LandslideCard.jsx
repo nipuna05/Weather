@@ -1,0 +1,58 @@
+import { t, useLang, fmtDate, fmtDateTime } from '../i18n'
+import { districtOf } from '../data/lkdistricts'
+import { nbroActive, caine } from '../lib/landslide'
+
+const COLOR = { low: '#22c55e', watch: '#eab308', elevated: '#f97316', high: '#ef4444', yellow: '#eab308', amber: '#f97316', red: '#ef4444' }
+
+// Landslides: the rainfall outlook works anywhere in the world (a model); Sri Lanka also gets the official NBRO district warnings.
+export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area }) {
+  useLang()
+  const mine = loc && isSL ? districtOf(loc) : null
+  const active = nbroActive(nbro?.latest)
+  const rep = nbro?.latest
+  const districts = rep?.districts ?? []
+  const ordered = [...districts].sort((a, b) => (b.district === mine?.name) - (a.district === mine?.name))
+  const lvl = (d) => (d.levels.red.length ? 'red' : d.levels.amber.length ? 'amber' : 'yellow')
+  const shown = area ? ordered.filter((d) => !area.districts || area.districts.includes(d.district)) : ordered
+  return (
+    <section className="card landslide">
+      <h2>⛰️ {t('ls.title')}</h2>
+
+      {isSL && (
+        <div className="ls-official">
+          <h3>🇱🇰 {t('ls.nbro')}</h3>
+          {nbroErr && !nbro && <p className="muted">{t('ls.nbroErr')}</p>}
+          {rep && (
+            <>
+              <p className="muted small">{t('ls.issued', { t: fmtDateTime(rep.issued) })} · {active ? t('ls.validTo', { t: fmtDateTime(rep.validTo) }) : t('ls.ended', { t: fmtDateTime(rep.validTo) })}</p>
+              {!active && <p>✅ {t('ls.none')}</p>}
+              {active && !shown.length && <p>✅ {mine ? t('ls.noneHere', { d: mine.name }) : t('ls.none')}</p>}
+              {active && mine && !districts.some((d) => d.district === mine.name) && shown.length > 0 && <p>✅ {t('ls.noneHere', { d: mine.name })}</p>}
+              {active && shown.map((d) => (
+                <div key={d.district} className={'ls-d' + (d.district === mine?.name ? ' mine' : '')}>
+                  <div className="ls-dh"><b>{d.district}</b>{d.district === mine?.name && <small className="muted"> · {mine.exact ? t('ls.yourDistrict') : t('ls.nearestDistrict')}</small>}<span className="rv-badge" style={{ background: COLOR[lvl(d)] }}>{t('ls.' + lvl(d))}</span></div>
+                  {['red', 'amber', 'yellow'].filter((l) => d.levels[l].length).map((l) => (
+                    <div key={l} className="ls-line"><span className="ls-dot" style={{ background: COLOR[l] }} /><small><b>{t('ls.' + l)}:</b> {d.levels[l].map((x) => x.name + (x.fresh ? '*' : x.shift === '↑' || x.shift === '↑↑' ? ' ↑' : x.shift ? ' ↓' : '')).join(', ')}</small></div>
+                  ))}
+                </div>
+              ))}
+              {active && <p className="muted small">{t('ls.legend')}</p>}
+              <div className="cov-links"><a className="btn-link" href={rep.url} target="_blank" rel="noreferrer">↗ {t('ls.report')}</a></div>
+            </>
+          )}
+        </div>
+      )}
+
+      {model && (
+        <div className="ls-model">
+          <h3>🌍 {t('ls.model')}</h3>
+          <p><span className="rv-badge" style={{ background: COLOR[model.level] }}>{t('ls.m.' + model.level)}</span> {t('ls.terrain.' + model.terrain)}{model.relief != null ? ` (${Math.round(model.relief)} m)` : ''}</p>
+          <p className="small">{t('ls.rain', { past: Math.round(model.past72), next: Math.round(model.next24) })}
+            {model.ratio >= 0.6 && <> {t('ls.peak', { mm: Math.round(model.mm), D: model.D, th: Math.round(caine(model.D)), when: fmtDate(model.peakT, { weekday: 'short', hour: '2-digit' }) })}</>}</p>
+          <p className="muted small">{t('ls.modelNote')}</p>
+        </div>
+      )}
+      {!model && !isSL && <p className="muted">{t('ls.loading')}</p>}
+    </section>
+  )
+}
