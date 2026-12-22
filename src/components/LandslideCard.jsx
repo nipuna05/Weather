@@ -20,7 +20,7 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, o
 
       {isSL && (
         <div className="ls-official">
-          <h3>🇱🇰 {t('ls.nbro')}</h3>
+          <h3><img className="flag-inline" src="https://commons.wikimedia.org/wiki/Special:FilePath/Flag%20of%20Sri%20Lanka.svg?width=48" alt="Sri Lanka" /> {t('ls.nbro')}</h3>
           {nbroErr && !nbro && <p className="muted">{t('ls.nbroErr')}</p>}
           {rep && (
             <>

@@ -36,6 +36,16 @@ async function article(enTitle, lang) {
   return { ...en, fallbackEn: true }
 }
 
+// The flag from Wikidata's "flag image" statement (P41): the current, non-historical one. (Wikipedia's lead image is usually the flag but is sometimes an emblem or a map, e.g. Nepal.)
+const NOT_THE_FLAG = /ensign|merchant|civil|naval|war flag|standard|banner|pantone/i
+const flagUrl = (qid) => memo('fl:' + qid, async () => {
+  const d = await j(`https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${qid}&property=P41&format=json&origin=*`)
+  const cl = (d.claims?.P41 || []).filter((c) => c.rank !== 'deprecated' && !c.qualifiers?.P582 && typeof c.mainsnak?.datavalue?.value === 'string') // P582 = end time: an old flag
+  const rank = (c) => (c.rank === 'preferred' ? 0 : 1)
+  const pick = [...cl.filter((c) => !NOT_THE_FLAG.test(c.mainsnak.datavalue.value)), ...cl].sort((a, b) => rank(a) - rank(b))[0]
+  return pick ? `https://commons.wikimedia.org/wiki/Special:FilePath/${enc(pick.mainsnak.datavalue.value)}?width=240` : null
+})
+
 // Numbers from Wikidata: best-ranked statements only; area/elevation normalised to m².
 function factsQuery(qid, lang) {
   // Labels: local language first, English as fallback (the label SERVICE returns nothing inside grouped queries).
@@ -81,6 +91,6 @@ export async function placeInfo(level, p) {
   // Direct titles (continent/country) resolve through redirects; the rest need a search to find the exact article.
   if (level === 'state' || level === 'city' || level === 'region') title = (await wikiSearch(q).catch(() => null)) ?? q
   const art = await article(title, lang)
-  const f = art.qid ? await facts(art.qid, lang).catch(() => null) : null
-  return { ...art, facts: f }
+  const [f, flag] = await Promise.all([art.qid ? facts(art.qid, lang).catch(() => null) : null, (level === 'country' || level === 'state') && art.qid ? flagUrl(art.qid).catch(() => null) : null])
+  return { ...art, facts: f, flag }
 }

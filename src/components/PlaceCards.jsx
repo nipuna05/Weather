@@ -15,7 +15,7 @@ export function InfoCard({ level, p, label, extraFacts }) {
   return (
     <section className="card info">
       <div className="info-head">
-        {d?.thumb && <img src={d.thumb} alt="" loading="lazy" />}
+        {(d?.flag || d?.thumb) && <img className={d.flag ? 'flag' : ''} src={d.flag || d.thumb} alt={d.flag ? `${name}` : ''} loading="lazy" />}
         <div><small className="lvl">{label}</small><h3>{name}</h3></div>
       </div>
       {d === undefined && <p className="muted">{t('ov.loading')}</p>}
