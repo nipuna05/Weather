@@ -125,3 +125,15 @@ a{color:#7dd3fc;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{
 .share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
 .share-item{display:flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;color:var(--tx);text-decoration:none;font:inherit;cursor:pointer}.share-item:hover{background:#ffffff24;color:#fff}.share-item span{font-size:20px}
 .live .chip{padding:6px 12px}
+
+/* nowcast, confidence, saved places */
+.nowcast .nc-head{margin:.2rem 0 .6rem;font-size:1.05rem}
+.nc-bars{display:flex;align-items:flex-end;gap:3px;height:56px;margin:.4rem 0 .2rem}
+.nc-bar{flex:1;background:#64748b66;border-radius:3px 3px 0 0;min-height:4px}.nc-bar.wet{background:linear-gradient(#38bdf8,#6366f1)}
+.nc-axis{display:flex;justify-content:space-between;font-size:.72rem;opacity:.7;margin-bottom:.4rem}
+.conf-days{display:flex;gap:.4rem;flex-wrap:wrap;margin:.4rem 0 .6rem}
+.conf-day{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:3.4rem;padding:.4rem .3rem;border-radius:.6rem;background:#ffffff0f;font-size:.8rem}
+.conf-dot{width:.7rem;height:.7rem;border-radius:50%}.conf-day small{opacity:.75}
+.saved-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.chip-x{display:inline-flex;align-items:center;gap:2px}.chip-x .x{background:none;border:0;color:inherit;opacity:.6;cursor:pointer;padding:0 .3rem}
+.saved-alerts{margin-top:.6rem}.saved-alerts summary{cursor:pointer}.sw{display:block;margin:.4rem 0}

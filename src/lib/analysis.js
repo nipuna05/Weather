@@ -129,3 +129,23 @@ export function deriveAlerts(main, sources) {
   for (let d = 0; d < 4; d++) if (code[1 + d] >= 95) out.push({ id: `ts-${d}`, icon: '⛈️', title: t('al.ts'), severity: 'warning', day: main.daily.time[1 + d], tip: t('tip.ts'), agree: 1, total: 1, detail: t('al.detailTs', { c: code[1 + d] }) })
   return out
 }
+
+// ---- forecast confidence: how closely the independent models agree, day by day ----
+const rank = { high: 0, medium: 1, low: 2 }
+export function buildConfidence(main, sources) {
+  const days = []
+  for (let d = 0; d < 7; d++) {
+    const per = sources.filter((s) => s.id !== 'best').map((s) => dailyOf(s, main, d)).filter(Boolean)
+    const date = main.daily.time[1 + d]
+    if (per.length < 3) { days.push({ date, level: null, n: per.length }); continue }
+    const tm = per.map((p) => p.tmax), spT = Math.max(...tm) - Math.min(...tm)
+    const rain = per.filter((p) => p.precip != null).map((p) => p.precip), wet = rain.filter((v) => v >= 1).length, dry = rain.length - wet
+    const medR = median(rain), spR = rain.length ? Math.max(...rain) - Math.min(...rain) : 0
+    const tLevel = spT <= 1.5 ? 'high' : spT <= 3 ? 'medium' : 'low'
+    const rLevel = !rain.length ? 'high' : wet && dry ? (Math.min(wet, dry) >= 2 ? 'low' : 'medium') : wet && spR > Math.max(10, 0.8 * medR) ? 'medium' : 'high'
+    const level = rank[tLevel] >= rank[rLevel] ? tLevel : rLevel
+    const reason = level === 'high' ? null : rank[tLevel] >= rank[rLevel] ? { k: 'temp', sp: spT } : { k: wet && dry ? 'rain' : 'rainAmt' }
+    days.push({ date, level, reason, n: per.length })
+  }
+  return days
+}

@@ -34,6 +34,9 @@ Push to `main` → GitHub Pages (`.github/workflows/deploy.yml`): https://nipuna
 - Sinhala/Tamil translations are machine-assisted drafts; please have a native speaker review. Missing strings fall back to English.
 - Area figures cover tracked cities only, not official area-wide numbers.
 
+- **Rain in the next hours** (15-minute precipitation; labelled as estimated outside areas with true 15-minute models), **forecast confidence** per day from how closely the independent models agree, and **saved places** (up to 5, on the device) with alerts for rain soon and official severe warnings.
+- Alerts: the Android app checks in the background (Capacitor Background Runner, `public/runners/background.js`, about every 15-30 min, Android decides). Background checks cover rain soon plus US and European warnings. The web version notifies only while the page is open.
+
 ## Roadmap
 - Embeddable widget for other websites (deep links already allow a basic iframe).
 - More official warning feeds via a small proxy; PNG store icons / signed Android release; Windows desktop package.

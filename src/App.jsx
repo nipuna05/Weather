@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
-import { buildComparison, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
+import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
 import { theme, wmo } from './lib/codes'
 import { IS_APP, cached as cachedUpdates, fetchUpdates, hasUnread } from './lib/updates'
 import Updates from './components/Updates'
+import Nowcast from './components/Nowcast'
+import Confidence from './components/Confidence'
+import SavedPlaces from './components/SavedPlaces'
 import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
 import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
@@ -122,7 +125,7 @@ export default function App() {
   const calc = useMemo(() => {
     if (!data) return null
     const sources = buildSources(data.main, data.models, data.metno)
-    return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), n: nowIndex(data.main) }
+    return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), confidence: buildConfidence(data.main, sources), n: nowIndex(data.main) }
   }, [data, lang])
 
   const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
@@ -152,6 +155,7 @@ export default function App() {
       </header>
 
       <Browser path={isCity ? (loc.continent ? path : []) : scope.path} current={loc} onPath={(p) => go({ type: 'area', path: p })} onCity={pickCity} onLocate={onLocate} />
+      <SavedPlaces current={isCity ? loc : null} onPick={(p) => go({ type: 'city', loc: p })} />
       <GlobalUrgent center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
       <Banner msgs={urgentLocal} label={label} onView={() => setTab('news')} />
       {err && <div className="banner">{err}</div>}
@@ -175,6 +179,7 @@ export default function App() {
               <div><small>{t('hero.uv')}</small><b>{data.main.daily.uv_index_max[1]?.toFixed(1)}</b></div>
             </div>
           </section>
+          <Nowcast lat={loc.lat} lon={loc.lon} />
           <details className="placedetails" open><summary>{t('ov.title')}</summary><PlaceCards loc={loc} main={data.main} /></details>
         </>
       )}
@@ -192,6 +197,7 @@ export default function App() {
 
       {isCity && data && calc && activeTab === 'forecast' && (
         <>
+          <Confidence days={calc.confidence} />
           <div className="ranges">{RANGES.map((k) => <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{t('range.' + k)}</button>)}</div>
           {rows.length > 0 ? (
             <>

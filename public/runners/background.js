@@ -1,0 +1,74 @@
+// Runs headless inside the Android app (Capacitor Background Runner): no DOM, no imports, no state between calls.
+// Checks the saved places for "rain soon" and official warnings (US NWS, Europe via the MeteoAlarm proxy) and posts a notification.
+// Limits: Canada and Norway warnings are not checked here; Android decides when this runs (about every 15-30 min, less on low battery).
+
+const WET = 0.1
+const lvl = (mm) => (mm < 0.63 ? 'light' : mm < 1.9 ? 'moderate' : 'heavy')
+const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''))
+const load = (k, d) => { try { const r = CapacitorKV.get(k); return r && r.value ? JSON.parse(r.value) : d } catch (e) { return d } }
+const save = (k, v) => CapacitorKV.set(k, JSON.stringify(v))
+const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) }
+const notify = (key, title, body) => CapacitorNotifications.schedule([{ id: hash(key), title, body, scheduleAt: new Date(Date.now() + 1000) }])
+
+async function rainSoon(p, cfg, memo) {
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&minutely_15=precipitation&forecast_minutely_15=8&past_minutely_15=4`)
+  const d = await r.json(), m = d.minutely_15, off = d.utc_offset_seconds * 1000, now = Date.now()
+  const slots = m.time.map((t, i) => ({ end: Date.parse(t + 'Z') - off, mm: m.precipitation[i] || 0 }))
+  const cur = slots.find((s) => s.end - 900000 <= now && now < s.end)
+  if (cur && cur.mm >= WET) return // already raining: nothing to announce
+  const wet = slots.find((s) => s.end > now && s.mm >= WET)
+  if (!wet) return
+  const min = Math.max(0, Math.round((wet.end - 900000 - now) / 300000) * 5)
+  const k = 'rain:' + p.id
+  if (min > 60 || (memo[k] && now - memo[k] < 3 * 3600e3)) return
+  memo[k] = now
+  const level = cfg.strings[lvl(wet.mm)]
+  notify(k + now, fill(cfg.strings.rainTitle, { place: p.city }), fill(cfg.strings.rainBody, { min, level }))
+}
+
+async function warnings(p, cfg, memo) {
+  const found = []
+  if (p.lat > 17 && p.lat < 72 && p.lon > -180 && p.lon < -64) { // United States (NWS)
+    try {
+      const r = await fetch(`https://api.weather.gov/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, { headers: { Accept: 'application/geo+json' } })
+      if (r.ok) for (const f of (await r.json()).features) if (['Extreme', 'Severe'].includes(f.properties.severity)) found.push({ id: f.id, title: f.properties.event, text: f.properties.headline })
+    } catch (e) { /* skip */ }
+  }
+  if (cfg.proxy && p.lat > 34 && p.lat < 72 && p.lon > -25 && p.lon < 45) { // Europe (MeteoAlarm proxy)
+    try {
+      const r = await fetch(`${cfg.proxy}/?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`)
+      const d = await r.json()
+      if (d.status === 'ok') for (const w of d.matched) if (w.severity !== 'watch') found.push({ id: w.id, title: w.title, text: w.text })
+    } catch (e) { /* skip */ }
+  }
+  for (const w of found) {
+    const k = 'warn:' + p.id + ':' + w.id
+    if (memo[k]) continue
+    memo[k] = Date.now()
+    notify(k, fill(cfg.strings.warnTitle, { place: p.city, title: w.title }), String(w.text || '').slice(0, 200))
+  }
+}
+
+addEventListener('syncPlaces', (resolve, reject, args) => {
+  try { save('cfg', args); resolve() } catch (e) { reject(e) }
+})
+
+addEventListener('checkAlerts', async (resolve, reject) => {
+  try {
+    const cfg = load('cfg', null)
+    if (!cfg || !cfg.settings || !cfg.settings.on) return resolve()
+    const memo = load('notified', {})
+    const now = Date.now()
+    for (const k in memo) if (now - memo[k] > 3 * 86400e3) delete memo[k]
+    for (const p of cfg.places) {
+      if (cfg.settings.rain) { try { await rainSoon(p, cfg, memo) } catch (e) { /* next run */ } }
+      if (cfg.settings.warn) { try { await warnings(p, cfg, memo) } catch (e) { /* next run */ } }
+    }
+    save('notified', memo)
+    resolve()
+  } catch (e) { reject(e) }
+})
+
+addEventListener('testNotification', (resolve, reject) => {
+  try { const cfg = load('cfg', null); CapacitorNotifications.schedule([{ id: 7, title: cfg ? cfg.strings.testTitle : 'SkyPulse', body: cfg ? cfg.strings.testBody : 'Alerts are working.', scheduleAt: new Date(Date.now() + 1000) }]); resolve() } catch (e) { reject(e) }
+})
