@@ -6,6 +6,7 @@
 // Source data: MeteoAlarm (EUMETNET) national feeds. Region lookup: MeteoAlarm EMMA_ID layer hosted by GeoSphere Austria.
 
 import { JMA_TITLE, jmaRegion, parseJmaLandslide, jmaAlerts } from './jma.js'
+import { sachetAlerts } from './india.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -153,7 +154,7 @@ async function sriLanka() {
 }
 
 // ---- Official landslide warnings from national agencies (GET /landslide?lat=..&lon=..) ----
-// Norway: NVE / Varsom (CAP with polygons). Hong Kong: HKO Landslip Warning. Japan: JMA landslide warnings by municipality. Taiwan: NCDR CAP + SWCB debris-flow open data.
+// Norway: NVE / Varsom (CAP with polygons). Hong Kong: HKO Landslip Warning. Japan: JMA landslide warnings by municipality. Taiwan: NCDR CAP + SWCB debris-flow open data. India: NDMA Sachet alerts matched by state and district.
 // To add a country: write a function (lat, lon, now) -> alerts[] (or null when the point is not really in that country) and register it in LANDSLIDE_FEEDS with its rough bounding box.
 const NVE = 'https://api01.nve.no/hydrology/forecast/landslide/v1.0.10/api/'
 const xtag = (s, tag) => { const m = s.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim() : '' }
@@ -297,11 +298,29 @@ async function taiwan(lat, lon, now, req) {
   if (a.status === 'rejected') { if (extra.length) return extra; throw a.reason } // NCDR is the dependable source: without it, do not claim all clear
   return [...a.value, ...extra]
 }
+// ---- India: NDMA Sachet (the national CAP alert system; JSON of every active alert, no CORS headers) ----
+// The place is named with OpenStreetMap's Nominatim (state and district). Lookups are rounded to ~2 km and cached for a week, which keeps well inside Nominatim's usage policy.
+const SACHET = 'https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails'
+const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
+const SRI_LANKA = [5.8, 79.4, 9.95, 82.0] // inside India's rough box; the app's home market, so skip it without any lookup
+async function india(lat, lon, now) {
+  if (lat >= SRI_LANKA[0] && lat <= SRI_LANKA[2] && lon >= SRI_LANKA[1] && lon <= SRI_LANKA[3]) return null
+  const r = await fetch(`${NOMINATIM}?format=jsonv2&zoom=8&addressdetails=1&accept-language=en&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, { headers: { 'User-Agent': 'SkyPulse-landslide-lookup (+https://github.com/nipuna05/Weather)' }, cf: { cacheTtl: 604800, cacheEverything: true } })
+  if (!r.ok) throw new Error('nominatim ' + r.status)
+  const a = (await r.json()).address || {}
+  if (a.country_code !== 'in') return null // inside the box but not India (Nepal, Bangladesh, the sea ...)
+  const sr = await fetch(SACHET, { cf: { cacheTtl: 120, cacheEverything: true } })
+  if (!sr.ok) throw new Error('sachet ' + sr.status)
+  const records = await sr.json()
+  if (!Array.isArray(records)) throw new Error('sachet format')
+  return sachetAlerts(records, { state: a.state, district: a.state_district, county: a.county }, now)
+}
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
   { id: 'hko', country: 'Hong Kong', box: [22.1, 113.8, 22.6, 114.5], run: hko },
   { id: 'jma', country: 'Japan', box: [24, 122.9, 46, 146.5], run: japan },
   { id: 'tw', country: 'Taiwan', box: [21.7, 118, 26.4, 122.3], run: taiwan },
+  { id: 'in', country: 'India', box: [6.5, 68, 37.2, 97.5], run: india },
 ]
 
 export default {
