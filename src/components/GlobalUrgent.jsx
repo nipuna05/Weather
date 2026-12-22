@@ -18,7 +18,7 @@ export default function GlobalUrgent({ center, label, tick, onShowMap }) {
     <section className="urgent" aria-label={t('gu.title')}>
       <button className="u-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="u-tag">🌍 {t('gu.title')} · {items.length}</span>
-        <span className="u-ticker"><span className="u-track">{items.map(row)}{items.map((u) => row({ ...u, id: u.id + '-b' }))}</span></span>
+        <span className="u-ticker"><span className="u-track">{items.map(row)}</span></span>
         <span className="u-more">{open ? '▲' : '▼'}</span>
       </button>
       {open && (
