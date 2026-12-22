@@ -419,6 +419,8 @@ export default {
 "cvg.vo.miss.blocked":"The agency blocks automated access, so it is not connected. Its levels reach the app only through the weekly digest.",
 "cvg.vo.miss.noApi":"No usable data feed was found. Its levels reach the app only through the weekly digest.",
 "cvg.vo.miss.unchecked":"Not checked yet. Its levels reach the app only through the weekly digest.",
-"gu.haze.fromto":"from {from} to {to}",
+"gu.haze.fromto":"from {from}, coming close to {to}",
 "gu.haze.local":" No hazier air was found upwind, so this looks like a local evening build-up, not haze arriving from elsewhere.",
+"gu.haze.dirnear":"{km} km {dir} of {place}, nearest tracked city {name}",
+"gu.haze.dir":"{km} km {dir} of {place}",
 }

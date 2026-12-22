@@ -54,3 +54,14 @@ export function whereIs(lat, lon, reported) {
   const n = nearestCity(lat, lon)
   return n && n.d <= 1200 ? t('gu.near', { name: placeName('city', n.c.city) + ', ' + placeName('country', n.c.country) }) : t('gu.sea')
 }
+
+// Where upwind air comes from, in words. The nearest tracked city (never the viewed place itself) carries its country, so another country is named:
+// within 80 km "near Chennai, India"; within 250 km "150 km NW of Colombo, nearest tracked city Chennai, India"; beyond that just "150 km NW of Colombo".
+export function describeOrigin(o, dir, label, center) {
+  const here = center ? (c) => km(center.lat, center.lon, c.lat, c.lon) > 15 : () => true
+  const n = CITIES.filter(here).map((c) => ({ c, d: km(o.lat, o.lon, c.lat, c.lon) })).sort((a, b) => a.d - b.d)[0]
+  const name = n && placeName('city', n.c.city) + ', ' + placeName('country', n.c.country)
+  if (n && n.d <= 80) return t('gu.near', { name })
+  const where = { km: o.km, dir, place: label }
+  return n && n.d <= 250 ? t('gu.haze.dirnear', { ...where, name }) : t('gu.haze.dir', where)
+}
