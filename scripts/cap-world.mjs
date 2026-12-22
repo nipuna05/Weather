@@ -37,7 +37,8 @@ await pool(WORLD_SOURCES, 6, async (s) => {
   const row = { id: 'inmet', cc: 'br', country: 'Brazil', agency: 'INMET', ok: false, items: 0, alerts: 0 }
   sources.push(row)
   try {
-    const j = await (await get('https://apiprevmet3.inmet.gov.br/avisos/ativos', 60000)).json()
+    const fetchInmet = () => get('https://apiprevmet3.inmet.gov.br/avisos/ativos', 60000).then((r) => r.json())
+    const j = await fetchInmet().catch(() => fetchInmet()) // INMET is slow and sometimes drops the first connection: one plain retry
     const a = inmetAlerts(j).filter((x) => !x.until || Date.parse(x.until) > now - 3600e3)
     row.items = (j.hoje?.length || 0) + (j.futuro?.length || 0); row.alerts = a.length; row.ok = true
     a.forEach((x) => { x.country = 'Brazil' })
