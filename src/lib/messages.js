@@ -1,4 +1,4 @@
-import { ago, fmtDate, kindName, t } from '../i18n'
+import { ago, fmtDate, fmtTime, kindName, t } from '../i18n'
 import { districtOf } from '../data/lkdistricts'
 import { NBRO_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
 const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
@@ -29,7 +29,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
   }
   if (ls?.model && (ls.model.level === 'elevated' || ls.model.level === 'high')) {
     const m = ls.model
-    out.push({ id: 'lsm' + m.level, kind: 'forecast', severity: m.level === 'high' ? 'warning' : 'watch', title: '⛰️ ' + t('ls.msgModel', { lvl: t('ls.m.' + m.level) }), text: t('ls.msgModelText', { mm: Math.round(m.mm), D: m.D, th: Math.round(caine(m.D)), when: fmtDate(m.peakT, { weekday: 'short', hour: '2-digit' }) }), extra: t('ls.modelNote'), source: t('news.calc'), when: m.peakT })
+    out.push({ id: 'lsm' + m.level, kind: 'forecast', severity: m.level === 'high' ? 'warning' : 'watch', title: '⛰️ ' + t('ls.msgModel', { lvl: t('ls.m.' + m.level) }), text: t('ls.msgModelText', { mm: Math.round(m.mm), D: m.D, th: Math.round(caine(m.D)), when: fmtTime(m.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }), extra: t('ls.modelNote'), source: t('news.calc'), when: m.peakT })
   }
   for (const r of rivers ?? []) {
     if (!r.ok || !SEV_RIVER[r.level]) continue

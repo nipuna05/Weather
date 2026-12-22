@@ -67,6 +67,41 @@ async function rivers(cfg, memo) {
   })
 }
 
+// Landslides: (1) Sri Lanka, official NBRO district warnings parsed into JSON by a scheduled GitHub workflow;
+// (2) worldwide, heavy rain on steep ground (Caine 1980 rain threshold). Only amber/red official levels and "high" model risk notify.
+const caine = (D) => 14.82 * Math.pow(D, 0.61)
+async function landslides(cfg, memo) {
+  let nbro = null
+  if (cfg.nbro && cfg.places.some((p) => p.district)) { try { nbro = (await (await fetch(cfg.nbro)).json()).latest } catch (e) { /* skip */ } }
+  const now = Date.now()
+  for (const p of cfg.places) {
+    if (nbro && p.district && Date.parse(nbro.validTo) > now) {
+      const d = (nbro.districts || []).find((x) => x.district.toLowerCase() === p.district.toLowerCase())
+      const lvl = d ? (d.levels.red.length ? 'red' : d.levels.amber.length ? 'amber' : null) : null
+      const k = 'slide:' + p.id + ':' + nbro.messageId + ':' + lvl
+      if (lvl && !memo[k]) {
+        memo[k] = now
+        notify(k, fill(cfg.strings.slideTitle, { place: p.city }), fill(cfg.strings.slideBody, { lvl: lvl === 'red' ? cfg.strings.lvlRed : cfg.strings.lvlAmber, d: p.district }))
+      }
+    }
+    if (p.relief != null && p.relief >= 350) {
+      const k = 'slidem:' + p.id
+      if (memo[k] && now - memo[k] < 12 * 3600e3) continue
+      try {
+        const d = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&hourly=precipitation&past_days=3&forecast_days=2&timezone=GMT')).json()
+        const mm = d.hourly.precipitation.map((v) => v || 0), t = d.hourly.time.map((x) => Date.parse(x + 'Z') + 3600e3)
+        const i0 = t.findIndex((x) => x >= now)
+        let best = 0
+        for (let i = i0; i < Math.min(mm.length, i0 + 24); i++) for (const D of [6, 12, 24, 48, 72]) {
+          let s = 0; for (let j = Math.max(0, i - D + 1); j <= i; j++) s += mm[j]
+          best = Math.max(best, s / caine(D))
+        }
+        if (best >= 1.6) { memo[k] = now; notify(k, fill(cfg.strings.slideTitle, { place: p.city }), cfg.strings.slideModelBody) }
+      } catch (e) { /* skip */ }
+    }
+  }
+}
+
 addEventListener('syncPlaces', (resolve, reject, args) => {
   try { save('cfg', args); resolve() } catch (e) { reject(e) }
 })
@@ -78,6 +113,7 @@ addEventListener('checkAlerts', async (resolve, reject) => {
     const memo = load('notified', {})
     const now = Date.now()
     for (const k in memo) if (now - memo[k] > 3 * 86400e3) delete memo[k]
+    if (cfg.settings.slide) { try { await landslides(cfg, memo) } catch (e) { /* next run */ } }
     if (cfg.settings.river) { try { await rivers(cfg, memo) } catch (e) { /* next run */ } }
     for (const p of cfg.places) {
       if (cfg.settings.rain) { try { await rainSoon(p, cfg, memo) } catch (e) { /* next run */ } }

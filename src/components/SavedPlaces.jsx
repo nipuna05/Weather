@@ -43,6 +43,7 @@ export default function SavedPlaces({ current, onPick }) {
           <summary>🔔 {t('ntf.title')} {settings.on && perm === 'granted' ? '· ' + t('ntf.on') : ''}</summary>
           <label className="sw"><input type="checkbox" checked={settings.rain} onChange={(e) => setSettings({ rain: e.target.checked })} /> {t('ntf.rain')}</label>
           <label className="sw"><input type="checkbox" checked={settings.river} onChange={(e) => setSettings({ river: e.target.checked })} /> {t('ntf.river')}</label>
+          <label className="sw"><input type="checkbox" checked={settings.slide} onChange={(e) => setSettings({ slide: e.target.checked })} /> {t('ntf.slide')}</label>
           <label className="sw"><input type="checkbox" checked={settings.warn} onChange={(e) => setSettings({ warn: e.target.checked })} /> {t('ntf.warn')}</label>
           {perm === 'denied' && <p className="muted small">{t('ntf.denied')}</p>}
           <div className="saved-row">

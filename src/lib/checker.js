@@ -2,6 +2,9 @@ import { analyseNowcast, fetchNowcast } from './nowcast'
 import { fetchOfficial } from './warnings'
 import { fetchRivers } from './rivers'
 import { nearbyRivers } from './notify'
+import { fetchLandslideModel, fetchNbro, NBRO_SEVERITY, nbroActive, nbroDistrict } from './landslide'
+import { districtOf } from '../data/lkdistricts'
+import { inSriLanka } from './rivers'
 import { show } from './notify'
 import { t } from '../i18n'
 
@@ -12,6 +15,23 @@ const mark = (m, k) => { const now = Date.now(); for (const x in m) if (now - m[
 
 export async function checkSavedPlaces(places, settings) {
   const memo = seen()
+  if (settings.slide) {
+    let nbro = null
+    if (places.some((p) => inSriLanka(p.lat, p.lon))) { try { nbro = await fetchNbro() } catch { /* try again next time */ } }
+    for (const p of places) {
+      try {
+        const dist = inSriLanka(p.lat, p.lon) ? districtOf(p) : null
+        const d = nbro && nbroActive(nbro.latest) && dist ? nbroDistrict(nbro.latest, dist.name) : null
+        if (d && NBRO_SEVERITY[d.level] !== 'watch') {
+          const k = `slide:${p.id}:${nbro.latest.messageId}:${d.level}`
+          if (!memo[k]) { mark(memo, k); await show(t('ls.ntfTitle', { place: p.city }), t('ls.ntfBody', { lvl: t('ls.' + d.level), d: dist.name }), k) }
+        }
+        const m = await fetchLandslideModel(p.lat, p.lon)
+        const k2 = 'slidem:' + p.id
+        if (m && m.level === 'high' && !(memo[k2] && Date.now() - memo[k2] < 12 * 3600e3)) { mark(memo, k2); await show(t('ls.ntfTitle', { place: p.city }), t('ls.ntfModelBody'), k2) }
+      } catch { /* try again next time */ }
+    }
+  }
   const near = settings.river ? nearbyRivers(places) : []
   if (near.length) {
     try {

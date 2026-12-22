@@ -1,4 +1,4 @@
-import { t, useLang, fmtDate, fmtDateTime } from '../i18n'
+import { t, useLang, fmtTime, fmtDateTime } from '../i18n'
 import { districtOf } from '../data/lkdistricts'
 import { nbroActive, caine } from '../lib/landslide'
 
@@ -48,7 +48,7 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area })
           <h3>🌍 {t('ls.model')}</h3>
           <p><span className="rv-badge" style={{ background: COLOR[model.level] }}>{t('ls.m.' + model.level)}</span> {t('ls.terrain.' + model.terrain)}{model.relief != null ? ` (${Math.round(model.relief)} m)` : ''}</p>
           <p className="small">{t('ls.rain', { past: Math.round(model.past72), next: Math.round(model.next24) })}
-            {model.ratio >= 0.6 && <> {t('ls.peak', { mm: Math.round(model.mm), D: model.D, th: Math.round(caine(model.D)), when: fmtDate(model.peakT, { weekday: 'short', hour: '2-digit' }) })}</>}</p>
+            {model.ratio >= 0.6 && <> {t('ls.peak', { mm: Math.round(model.mm), D: model.D, th: Math.round(caine(model.D)), when: fmtTime(model.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) })}</>}</p>
           <p className="muted small">{t('ls.modelNote')}</p>
         </div>
       )}

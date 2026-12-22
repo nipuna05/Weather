@@ -1,7 +1,9 @@
 import { IS_APP } from './updates'
 import { METEOALARM_URL } from './warnings'
 import { t } from '../i18n'
-import { riversNear } from './rivers'
+import { riversNear, inSriLanka } from './rivers'
+import { districtOf } from '../data/lkdistricts'
+import { fetchRelief, NBRO_URL } from './landslide'
 
 const LABEL = 'com.skypulse.weather'
 let plugin
@@ -29,8 +31,9 @@ export async function show(title, body, tag) {
 // Native: hand the saved places, settings and the message wording to the background runner (it has no access to the app's storage or language).
 export async function syncRunner(places, settings) {
   if (!IS_APP) return
-  const strings = { rainTitle: t('ntf.rainTitle'), rainBody: t('ntf.rainBody'), light: t('nc.light'), moderate: t('nc.moderate'), heavy: t('nc.heavy'), warnTitle: t('ntf.warnTitle'), riverTitle: t('ntf.riverTitle'), riverBody: t('ntf.riverBody'), testTitle: t('ntf.testTitle'), testBody: t('ntf.testBody') }
-  try { await (await runner()).dispatchEvent({ label: LABEL, event: 'syncPlaces', details: { places: places.map((p) => ({ id: p.id, city: p.city, lat: p.lat, lon: p.lon })), settings: { on: settings.on, rain: settings.rain, warn: settings.warn, river: settings.river }, rivers: nearbyRivers(places), proxy: METEOALARM_URL, strings } }) } catch { /* runner not ready */ }
+  const strings = { rainTitle: t('ntf.rainTitle'), rainBody: t('ntf.rainBody'), light: t('nc.light'), moderate: t('nc.moderate'), heavy: t('nc.heavy'), warnTitle: t('ntf.warnTitle'), riverTitle: t('ntf.riverTitle'), riverBody: t('ntf.riverBody'), slideTitle: t('ls.ntfTitle'), slideBody: t('ls.ntfBody'), slideModelBody: t('ls.ntfModelBody'), lvlYellow: t('ls.yellow'), lvlAmber: t('ls.amber'), lvlRed: t('ls.red'), testTitle: t('ntf.testTitle'), testBody: t('ntf.testBody') }
+  const full = await Promise.all(places.map(async (p) => ({ id: p.id, city: p.city, lat: p.lat, lon: p.lon, district: inSriLanka(p.lat, p.lon) ? districtOf(p)?.name ?? null : null, relief: await fetchRelief(p.lat, p.lon) })))
+  try { await (await runner()).dispatchEvent({ label: LABEL, event: 'syncPlaces', details: { places: full, settings: { on: settings.on, rain: settings.rain, warn: settings.warn, river: settings.river, slide: settings.slide }, rivers: nearbyRivers(places), proxy: METEOALARM_URL, nbro: NBRO_URL, strings } }) } catch { /* runner not ready */ }
 }
 // Rivers within 60 km of any saved place (Sri Lanka only), with the flood thresholds the background job compares against.
 export const nearbyRivers = (places) => [...new Map(places.flatMap((p) => riversNear(p.lat, p.lon, 60)).map((r) => [r.id, { id: r.id, river: r.river, place: r.place, lat: r.lat, lon: r.lon, t5: r.t5, t20: r.t20 }])).values()]
