@@ -23,7 +23,30 @@ export function buildMessages({ official, haz, quakes, derived, center, radiusKm
     if (d > Math.max(1000, radiusKm + 500) && q.mag < 6.5) continue
     out.push({ id: 'q' + q.id, kind: 'quake', severity: quakeSev(q.mag), title: t('news.quake', { m: q.mag.toFixed(1) }), text: q.place, where: q.place.includes(', ') ? q.place.split(', ').pop() : whereIs(q.lat, q.lon), source: 'USGS', url: q.url, d, when: q.time })
   }
-  return out.sort((a, b) => RANK[b.severity] - RANK[a.severity] || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.d ?? 0) - (b.d ?? 0))
+  return dedupe(out).sort((a, b) => RANK[b.severity] - RANK[a.severity] || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.d ?? 0) - (b.d ?? 0))
+}
+
+// The same event often arrives from several sources (GDACS + USGS earthquake, GDACS + NASA storm, repeated official bulletins).
+// Keep one entry per event: the most severe, then the first listed.
+const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
+const isQuake = (m) => m.kind === 'quake' || (m.kind === 'hazard' && /earthquake/i.test(m.title))
+const isStorm = (m) => m.kind === 'hazard' && /cyclone|storm|typhoon|hurricane/i.test(m.title)
+function dedupe(list) {
+  const sorted = [...list].sort((a, b) => RANK[b.severity] - RANK[a.severity] || (a.kind === 'hazard' ? 0 : 1) - (b.kind === 'hazard' ? 0 : 1))
+  const kept = []
+  for (const m of sorted) {
+    const dup = kept.some((k) => {
+      if (k.id === m.id) return true
+      if (k.kind === 'official' && m.kind === 'official') return norm(k.title) === norm(m.title) && norm(k.area) === norm(m.area) // same warning repeated for the same area
+      if (k.kind === 'forecast' && m.kind === 'forecast') return norm(k.title) === norm(m.title) && k.when === m.when
+      if (m.d == null || k.d == null) return false
+      if (isQuake(k) && isQuake(m)) return Math.abs((k.when ?? 0) - (m.when ?? 0)) < 6 * 3600e3 && Math.abs(k.d - m.d) < 300
+      if (isStorm(k) && isStorm(m)) return Math.abs(k.d - m.d) < 400
+      return false
+    })
+    if (!dup) kept.push(m)
+  }
+  return kept
 }
 
 // Important = what should be pinned on top of every tab
@@ -40,7 +63,7 @@ export function buildUrgent(events, quakes) {
   // one entry per storm: GDACS and EONET can both list the same cyclone
   const dedup = []
   for (const u of out.sort((a, b) => b.sev - a.sev)) if (!(u.type === 'TC' && dedup.some((v) => v.type === 'TC' && km(u.lat, u.lon, v.lat, v.lon) < 400))) dedup.push(u)
-  for (const q of quakes ?? []) if (q.mag >= 6.5 || q.tsunami) dedup.push({ id: 'q' + q.id, sev: q.mag >= 7.5 || q.tsunami ? 3 : 2, icon: q.tsunami ? '🌊' : '🌋', title: t('news.quake', { m: q.mag.toFixed(1) }) + (q.tsunami ? ' · tsunami flag' : ''), text: q.place, where: q.place.includes(', ') ? q.place.split(', ').pop() : whereIs(q.lat, q.lon), lat: q.lat, lon: q.lon, url: q.url, time: q.time, src: 'USGS', type: 'EQ' })
+  for (const q of quakes ?? []) if ((q.mag >= 6.5 || q.tsunami) && !dedup.some((v) => v.type === 'EQ' && km(q.lat, q.lon, v.lat, v.lon) < 300 && Math.abs(q.time - v.time) < 6 * 3600e3)) dedup.push({ id: 'q' + q.id, sev: q.mag >= 7.5 || q.tsunami ? 3 : 2, icon: q.tsunami ? '🌊' : '🌋', title: t('news.quake', { m: q.mag.toFixed(1) }) + (q.tsunami ? ' · tsunami flag' : ''), text: q.place, where: q.place.includes(', ') ? q.place.split(', ').pop() : whereIs(q.lat, q.lon), lat: q.lat, lon: q.lon, url: q.url, time: q.time, src: 'USGS', type: 'EQ' })
   return dedup.sort((a, b) => b.sev - a.sev || b.time - a.time)
 }
 const ICON = { EQ: '🌋', TC: '🌀', FL: '🌊', VO: '🌋', DR: '🏜️', WF: '🔥', TS: '🌊' }
