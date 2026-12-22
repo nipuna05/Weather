@@ -40,6 +40,7 @@ export default function Browser({ path, current, onPath, onCity, onLocate }) {
         <select className="langsel" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
       </div>
       {geoErr && <div className="banner">{t('ar.locFail')}</div>}
+      {LANGS.find((l) => l.id === lang)?.draft && <p className="muted small langnote">{LANGS.find((l) => l.id === lang).draft}</p>}
       {hits.length > 0 && (
         <ul className="hits">{hits.map((h) => <li key={h.id}><button onClick={() => { onCity(h); setHits([]); setQ('') }}><b>{h.city}</b> <span>{[h.state, h.country].filter(Boolean).join(', ')}</span></button></li>)}</ul>
       )}
