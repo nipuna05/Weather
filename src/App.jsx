@@ -21,7 +21,11 @@ import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
 import { guessFromNetwork } from './lib/whereami'
 import { LEVELS, areaGeometry, citiesIn, guessCityFromTimeZone, levelOf, nearestCity, pathOfCity } from './lib/places'
-import { fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
+import { ago, fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
+import DayGuide from './components/DayGuide'
+import { AirCard, SeaCard } from './components/AirSea'
+import TrackRecord from './components/TrackRecord'
+import { loadForecast, saveForecast } from './lib/cache'
 import Browser from './components/Browser'
 import Banner from './components/Banner'
 import GlobalUrgent from './components/GlobalUrgent'
@@ -115,8 +119,12 @@ export default function App() {
   const load = useCallback(async () => {
     if (!loc) return
     const [m, mod, met] = await Promise.allSettled([fetchMain(loc.lat, loc.lon), fetchModels(loc.lat, loc.lon), fetchMetNo(loc.lat, loc.lon)])
-    if (m.status === 'rejected') { setErr(t('err.offline')); return }
-    setErr(null)
+    if (m.status === 'rejected') {
+      const hit = loadForecast(loc.lat, loc.lon) // no connection: show the last saved forecast, clearly marked
+      if (hit) { setErr(null); setData({ main: hit.main, models: null, metno: null, failed: [], offlineAt: hit.t }); setUpdated(new Date(hit.t)); setLeft(REFRESH); setTick((x) => x + 1); return }
+      setErr(t('err.offline')); return
+    }
+    setErr(null); saveForecast(loc.lat, loc.lon, m.value)
     setData({ main: m.value, models: mod.value ?? null, metno: met.value ?? null, failed: [mod, met].map((r, i) => (r.status === 'rejected' ? ['ECMWF / GFS / ICON / GEM', 'MET Norway'][i] : null)).filter(Boolean) })
     setUpdated(new Date()); setLeft(REFRESH); setTick((x) => x + 1)
   }, [loc && loc.lat, loc && loc.lon]) // eslint-disable-line
@@ -193,6 +201,7 @@ export default function App() {
       <GlobalUrgent local={localUrgent} center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
       <Banner msgs={urgentLocal} label={label} onView={() => setTab('news')} />
       {err && <div className="banner">{err}</div>}
+      {data?.offlineAt && <div className="banner offline" role="status">📴 {t('off.banner', { ago: ago(data.offlineAt) })}</div>}
 
       {isCity && data && (
         <>
@@ -231,6 +240,7 @@ export default function App() {
 
       {isCity && data && calc && activeTab === 'forecast' && (
         <>
+          <DayGuide main={data.main} tick={tick} />
           <Confidence days={calc.confidence} />
           <div className="ranges">{RANGES.map((k) => <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{t('range.' + k)}</button>)}</div>
           {rows.length > 0 ? (
@@ -244,10 +254,12 @@ export default function App() {
             </>
           ) : <section className="card"><h2>{t('ch.outlook', { n: days })}</h2><DailyChart rows={dRows} /></section>}
           <section className="card"><h2>{t('ch.next10')}</h2><DayStrip rows={dailyRows(data.main, 10)} /></section>
+          <AirCard lat={loc.lat} lon={loc.lon} tick={tick} />
+          <SeaCard lat={loc.lat} lon={loc.lon} tick={tick} />
           <p className="muted small">{t('fc.note')}</p>
         </>
       )}
-      {isCity && data && activeTab === 'history' && <History loc={loc} main={data.main} tick={tick} />}
+      {isCity && data && activeTab === 'history' && <><TrackRecord lat={loc.lat} lon={loc.lon} /><History loc={loc} main={data.main} tick={tick} /></>}
       {isCity && data && calc && activeTab === 'compare' && (
         <>
           {data.failed.length > 0 && <div className="banner">{t('err.unavail', { list: data.failed.join(', ') })}</div>}

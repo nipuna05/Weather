@@ -161,3 +161,11 @@ a{color:#7dd3fc;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{
 .cvg-c{display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin:6px 0;border-radius:12px;background:#ffffff0d;border-left:3px solid #22c55e}.cvg-c.miss{border-left-color:#94a3b8}
 .cvg-ch{display:flex;justify-content:space-between;align-items:center}.cvg-flag{color:#fde68a}
 .cvg-help{margin-top:16px;font-size:13px}.foot-link{background:none;border:0;color:#7dd3fc;text-decoration:underline;text-underline-offset:3px;font-size:inherit;padding:0 4px}
+
+/* day guide, air, sea, track record, offline */
+.dayguide p,.aircard p,.seacard p,.track p{margin:.35rem 0}
+.dg-best{font-size:1.05rem}
+.dg-wear{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.5rem 0}
+.aqi{display:inline-block;min-width:3.2rem;text-align:center;padding:.15rem .6rem;border-radius:999px;color:#fff;font-weight:700;text-shadow:0 1px 2px #0006}
+.sea-adv{padding:.45rem .7rem;border-radius:10px;background:#ffffff14}.sea-adv.ok{background:#22c55e33}.sea-adv.caution{background:#eab30833}.sea-adv.avoid{background:#ef444455}
+.banner.offline{background:#475569;color:#fff}
