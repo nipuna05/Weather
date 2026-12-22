@@ -8,6 +8,7 @@
 import { JMA_TITLE, jmaRegion, parseJmaLandslide, jmaAlerts } from './jma.js'
 import { sachetAlerts } from './india.js'
 import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
+import { parseBmdRss, parseBmdCap, bmdAlerts } from './bangladesh.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -330,6 +331,18 @@ async function nepal(lat, lon, now, req, ctx) {
   if (!Array.isArray(d.results)) throw new Error('bipad format')
   return bipadAlerts(d.results, lat, lon, now)
 }
+// ---- Bangladesh: BMD CAP alerts (RSS list + one CAP XML each) that mention landslides ----
+const BMD_RSS = 'https://cap.bmd.gov.bd/api/cap/rss.xml'
+async function bangladesh(lat, lon, now, req, ctx) {
+  if ((await placeAt(lat, lon, ctx)).country_code !== 'bd') return null // the box also covers eastern India and Myanmar
+  const r = await fetch(BMD_RSS, { cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!r.ok) throw new Error('bmd ' + r.status)
+  const items = parseBmdRss(await r.text()).slice(0, 6)
+  const pa = await placeAt(lat, lon, ctx), place = { names: [pa.state_district, pa.county, pa.city, pa.town, pa.village] } // district level only: the division name would match far too much
+  const caps = (await Promise.allSettled(items.map((i) => fetch(i.url, { cf: { cacheTtl: 600, cacheEverything: true } }).then((x) => { if (!x.ok) throw new Error('bmd cap ' + x.status); return x.text() }).then(parseBmdCap)))).map((x) => (x.status === 'fulfilled' ? x.value : undefined))
+  if (items.length && caps.every((c) => c === undefined)) throw new Error('bmd caps') // nothing readable: do not claim all clear
+  return bmdAlerts(caps.filter(Boolean), lat, lon, now, place)
+}
 // A feed's `caveat` code is returned in the response; the app shows the matching note next to an empty result (the feed is connected but rarely carries landslide alerts, so "no alert" is weak evidence).
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
@@ -337,6 +350,7 @@ const LANDSLIDE_FEEDS = [
   { id: 'jma', country: 'Japan', box: [24, 122.9, 46, 146.5], run: japan },
   { id: 'tw', country: 'Taiwan', box: [21.7, 118, 26.4, 122.3], run: taiwan },
   { id: 'in', country: 'India', box: [6.5, 68, 37.2, 97.5], run: india },
+  { id: 'bd', country: 'Bangladesh', box: [20.5, 88, 26.7, 92.8], run: bangladesh, caveat: 'BD' },
   { id: 'np', country: 'Nepal', box: [26.3, 80, 30.5, 88.3], run: nepal, caveat: 'NP' },
 ]
 

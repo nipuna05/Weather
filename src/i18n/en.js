@@ -306,6 +306,7 @@ export default {
 "ls.o.yellow":"Yellow",
 "ls.o.orange":"Orange",
 "ls.o.red":"Red",
+"ls.cav.BD":"No landslide warning is published for this spot, and here that is weak evidence of safety: Bangladesh's Meteorological Department (BMD) has no landslide warning of its own. Its heavy-rainfall warnings for the Chattogram hill districts sometimes say that landslides may occur, and only those are shown here, labelled as rain warnings. Check BMD (bmd.gov.bd) and the local administration, especially in hilly areas during heavy rain.",
 "ls.cav.NP":"No landslide alert is published for this spot, and here that is weak evidence of safety: Nepal's national portal (BIPAD) has issued only two landslide alerts in its archive, both in 2019. Almost all of its alerts are river floods and heavy rain. Check the Department of Hydrology and Meteorology (dhm.gov.np) and the Department of Mines and Geology, especially in the monsoon.",
-"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, India, Nepal, Norway, Hong Kong, Japan, Taiwan). Check your national geological or disaster agency.",
+"ls.nationalNo":"No official landslide warning feed is connected for this country yet (connected: Sri Lanka, India, Nepal, Bangladesh, Norway, Hong Kong, Japan, Taiwan). Check your national geological or disaster agency.",
 }
