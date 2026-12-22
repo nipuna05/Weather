@@ -134,8 +134,8 @@ export function buildUrgent(events, quakes, x = {}) {
   // hazy air expected at the viewed place (one-model estimate, so it is a heads-up and never a warning)
   if (haze) {
     const at = (ms) => new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-    dedup.push({ id: 'haze', sev: 1, icon: '🌫️', title: t('gu.haze', { pm: haze.peak }), where: label, lat: null, lon: null, url: 'https://open-meteo.com/en/docs/air-quality-api', time: now, src: 'CAMS atmosphere model (Open-Meteo)', type: 'HAZE',
-      text: t('gu.haze.text', { cur: haze.cur, pm: haze.peak, when: at(haze.peakAt), lvl: t('gu.haze.lvl.' + haze.level) }) + (haze.upHazy && haze.from ? t('gu.haze.up', { dir: haze.from, up: haze.upNow }) : '') + (haze.visKm != null ? t('gu.haze.vis', { km: haze.visKm, when: at(haze.visAt) }) : '') + t('gu.haze.note') })
+    dedup.push({ id: 'haze', sev: 1, icon: '🌫️', title: t('gu.haze', { pm: haze.peak }), where: haze.upHazy && haze.origin ? t('gu.haze.fromto', { from: whereIs(haze.origin.lat, haze.origin.lon), to: label }) : label, lat: null, lon: null, url: 'https://open-meteo.com/en/docs/air-quality-api', time: now, src: 'CAMS atmosphere model (Open-Meteo)', type: 'HAZE',
+      text: t('gu.haze.text', { cur: haze.cur, pm: haze.peak, when: at(haze.peakAt), lvl: t('gu.haze.lvl.' + haze.level) }) + (haze.upHazy && haze.from && haze.origin ? t('gu.haze.up', { dir: haze.from, km: haze.origin.km, up: haze.origin.pm }) : t('gu.haze.local')) + (haze.visKm != null ? t('gu.haze.vis', { km: haze.visKm, when: at(haze.visAt) }) : '') + t('gu.haze.note') })
   }
   // fog and storm hazards the app has confirmed around the viewed place (already checked by several models / airport reports)
   for (const m of local) dedup.push({ id: 'l' + m.id, sev: m.severity === 'extreme' ? 3 : 2, icon: m.title.match(/^\S+/)?.[0] ?? '⚠️', title: m.title.replace(/^\S+\s*/, ''), text: m.text, where: m.where, lat: null, lon: null, d: m.d, url: null, time: m.when ?? now, src: m.source, type: 'LOCAL' })

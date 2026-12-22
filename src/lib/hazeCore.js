@@ -14,7 +14,7 @@ export function pointAt(lat, lon, deg, km) {
 export const upwindPoints = (lat, lon, fromDeg, kms = [150, 300]) => kms.map((km) => ({ ...pointAt(lat, lon, fromDeg, km), km }))
 
 const US_SENSITIVE = 35.5, US_UNHEALTHY = 55.5
-// local: { time:[ms], pm:[ug/m3], vis?:[m] }   up: [{ km, time:[ms], pm:[...] }]   -> null when nothing worth saying
+// local: { time:[ms], pm:[ug/m3], vis?:[m] }   up: [{ km, lat, lon, time:[ms], pm:[...] }]  (origin = the hazier upwind point, when the upwind air is hazy too)   -> null when nothing worth saying
 export function analyseHaze(local, up = [], fromDeg = null, now = Date.now()) {
   const idx = local.time.map((t, i) => i).filter((i) => local.time[i] >= now - 3600e3 && local.time[i] <= now + 36 * 3600e3 && local.pm[i] != null)
   if (idx.length < 6) return null
@@ -27,8 +27,9 @@ export function analyseHaze(local, up = [], fromDeg = null, now = Date.now()) {
   const rise = peak / Math.max(cur, 1)
   // only a real rise is news; an already-hazy day is shown by the air-quality card. 55+ needs a 1.3x rise, 35-55 needs 1.5x.
   if (peak - cur < 10 || rise < (peak >= US_UNHEALTHY ? 1.3 : 1.5)) return null
+  const ups = up.map((u) => ({ km: u.km, lat: u.lat, lon: u.lon, pm: Math.round(at(u.pm, u.time, now) ?? 0) })), origin = ups.length ? ups.reduce((a, u) => (u.pm > a.pm ? u : a), ups[0]) : null // the hazier upwind point is where it comes from
   const upNow = up.length ? Math.round(up.reduce((s, u) => s + (at(u.pm, u.time, now) ?? 0), 0) / up.length) : null
   const vi = idx.filter((i) => local.vis && local.vis[i] != null), vmin = vi.length ? vi.reduce((a, i) => (local.vis[i] < local.vis[a] ? i : a), vi[0]) : null
-  return { level: peak >= US_UNHEALTHY ? 'u' : 's', cur: Math.round(cur), peak: Math.round(peak), peakAt: local.time[pk], upNow, upHazy: upNow != null && upNow >= Math.max(30, cur * 0.8), from: fromDeg == null ? null : compass(fromDeg),
+  return { level: peak >= US_UNHEALTHY ? 'u' : 's', cur: Math.round(cur), peak: Math.round(peak), peakAt: local.time[pk], upNow, upHazy: upNow != null && upNow >= Math.max(30, cur * 0.8), origin: origin && origin.lat != null ? origin : null, from: fromDeg == null ? null : compass(fromDeg),
     visKm: vmin != null && local.vis[vmin] < 5000 ? Math.round(local.vis[vmin] / 100) / 10 : null, visAt: vmin != null ? local.time[vmin] : null }
 }

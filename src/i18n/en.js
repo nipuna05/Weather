@@ -408,7 +408,7 @@ export default {
 "gu.haze.lvl.u":"unhealthy for everyone",
 "gu.haze.lvl.s":"unhealthy for sensitive groups",
 "gu.haze.text":"Forecast PM2.5 rises from about {cur} to {pm} µg/m³ around {when} ({lvl}).",
-"gu.haze.up":" Winds come from the {dir}, where the air is also hazy (about {up} µg/m³).",
+"gu.haze.up":" Winds blow from the {dir}, {km} km upwind of here, where the air is also hazy (about {up} µg/m³).",
 "gu.haze.vis":" Visibility may fall to about {km} km around {when}.",
 "gu.haze.note":" Estimated from one atmosphere model (CAMS), not an agency warning; part of an evening rise is the normal daily cycle. People with asthma or heart or lung conditions should limit time outdoors.",
 "gu.criteria2":"Also shown for the place you view: hazy air expected within 36 hours (one-model estimate, a heads-up only).",
@@ -419,4 +419,6 @@ export default {
 "cvg.vo.miss.blocked":"The agency blocks automated access, so it is not connected. Its levels reach the app only through the weekly digest.",
 "cvg.vo.miss.noApi":"No usable data feed was found. Its levels reach the app only through the weekly digest.",
 "cvg.vo.miss.unchecked":"Not checked yet. Its levels reach the app only through the weekly digest.",
+"gu.haze.fromto":"from {from} to {to}",
+"gu.haze.local":" No hazier air was found upwind, so this looks like a local evening build-up, not haze arriving from elsewhere.",
 }

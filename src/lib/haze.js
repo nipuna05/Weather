@@ -17,7 +17,7 @@ export function fetchHaze(lat, lon) {
       const pts = [{ lat, lon }, ...(fromDeg == null ? [] : upwindPoints(lat, lon, fromDeg))]
       const a = arr(await get(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${pts.map((x) => x.lat).join(',')}&longitude=${pts.map((x) => x.lon).join(',')}&hourly=pm2_5&timezone=GMT&forecast_days=2`))
       const t0 = times(a[0].hourly)
-      return analyseHaze({ time: t0, pm: a[0].hourly.pm2_5, vis: ft.map((_, i) => f.hourly.visibility[i]) /* same hourly grid */ }, a.slice(1).map((x, i) => ({ km: pts[i + 1].km, time: times(x.hourly), pm: x.hourly.pm2_5 })), fromDeg)
+      return analyseHaze({ time: t0, pm: a[0].hourly.pm2_5, vis: ft.map((_, i) => f.hourly.visibility[i]) /* same hourly grid */ }, a.slice(1).map((x, i) => ({ km: pts[i + 1].km, lat: pts[i + 1].lat, lon: pts[i + 1].lon, time: times(x.hourly), pm: x.hourly.pm2_5 })), fromDeg)
     } catch { return null }
   })()
   cache.set(key, { t: Date.now(), p })
