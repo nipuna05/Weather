@@ -1,4 +1,5 @@
 import { MODELS, METNO } from './api'
+import { t } from '../i18n'
 
 const hourKeyFromUtcMs = (ms) => new Date(ms).toISOString().slice(0, 13)
 export const median = (a) => {
@@ -17,7 +18,7 @@ export function buildSources(main, models, metno) {
   const out = []
 
   // Open-Meteo "best match" (blend used for the main display)
-  out.push({ id: 'best', label: 'Open-Meteo best match', note: 'Blend Open-Meteo picks for this location',
+  out.push({ id: 'best', label: 'Open-Meteo best match', note: 'Blend Open-Meteo picks for this location', // label is translated by srcLabel()
     temp: main.hourly.temperature_2m, wind: main.hourly.wind_speed_10m, precip: main.hourly.precipitation })
 
   if (models) {
@@ -63,40 +64,42 @@ export function dailyOf(src, main, dayOffset) {
   return { date, tmax: Math.max(...t), tmin: Math.min(...t), wmax: w.length ? Math.max(...w) : null, precip: p.length >= 20 ? p.reduce((a, b) => a + b, 0) : null }
 }
 
+export const srcLabel = (s) => (s.id === 'best' ? t('src.best') : s.label)
 export const THRESHOLDS = { temp: 3, wind: 15, precip: 5 } // spread beyond this = sources disagree
 const fmt = (v, u, d = 0) => (v == null ? '–' : `${v.toFixed(d)}${u}`)
 
 export function buildComparison(main, sources) {
   const n = nowIndex(main)
   const rows = []
-  const add = (label, unit, kind, get, digits = 0) => {
+  const add = (key, unit, kind, get, digits = 0) => {
+    const label = t('row.' + key)
     const cells = sources.map((s) => ({ src: s, v: get(s) }))
     const vals = cells.map((c) => c.v).filter((v) => v != null)
     const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null
     rows.push({ label, unit, kind, cells, digits, median: median(vals), spread, disagree: spread != null && spread >= THRESHOLDS[kind] })
   }
   const slice = (arr, a, b) => full(arr.slice(a, b))
-  add('Temperature now', '°C', 'temp', (s) => s.temp[n] ?? null, 1)
-  add('Today high', '°C', 'temp', (s) => dailyOf(s, main, 0)?.tmax ?? null, 1)
-  add('Today low', '°C', 'temp', (s) => dailyOf(s, main, 0)?.tmin ?? null, 1)
-  add('Tomorrow high', '°C', 'temp', (s) => dailyOf(s, main, 1)?.tmax ?? null, 1)
-  add('Tomorrow low', '°C', 'temp', (s) => dailyOf(s, main, 1)?.tmin ?? null, 1)
-  add('Rain, next 24 h', ' mm', 'precip', (s) => { const v = slice(s.precip, n, n + 24); return v.length >= 20 ? v.reduce((a, b) => a + b, 0) : null }, 1)
-  add('Peak wind, next 24 h', ' km/h', 'wind', (s) => { const v = slice(s.wind, n, n + 24); return v.length >= 20 ? Math.max(...v) : null })
+  add('now', '°C', 'temp', (s) => s.temp[n] ?? null, 1)
+  add('todayHigh', '°C', 'temp', (s) => dailyOf(s, main, 0)?.tmax ?? null, 1)
+  add('todayLow', '°C', 'temp', (s) => dailyOf(s, main, 0)?.tmin ?? null, 1)
+  add('tomHigh', '°C', 'temp', (s) => dailyOf(s, main, 1)?.tmax ?? null, 1)
+  add('tomLow', '°C', 'temp', (s) => dailyOf(s, main, 1)?.tmin ?? null, 1)
+  add('rain24', ' mm', 'precip', (s) => { const v = slice(s.precip, n, n + 24); return v.length >= 20 ? v.reduce((a, b) => a + b, 0) : null }, 1)
+  add('wind24', ' km/h', 'wind', (s) => { const v = slice(s.wind, n, n + 24); return v.length >= 20 ? Math.max(...v) : null })
   const claims = rows.filter((r) => r.disagree).map((r) => {
     const ordered = r.cells.filter((c) => c.v != null).sort((a, b) => b.v - a.v)
     const hi = ordered[0], lo = ordered[ordered.length - 1]
-    return { row: r, text: `${r.label}: ${hi.src.label} says ${fmt(hi.v, r.unit, r.digits)}, ${lo.src.label} says ${fmt(lo.v, r.unit, r.digits)} (spread ${fmt(r.spread, r.unit, r.digits)}). Middle of all sources: ${fmt(r.median, r.unit, r.digits)}.` }
+    return { row: r, text: t('cmp.claim', { row: r.label, hi: srcLabel(hi.src), hv: fmt(hi.v, r.unit, r.digits), lo: srcLabel(lo.src), lv: fmt(lo.v, r.unit, r.digits), sp: fmt(r.spread, r.unit, r.digits), med: fmt(r.median, r.unit, r.digits) }) }
   })
   return { rows, claims, fmt }
 }
 
 // Alerts derived from forecast data. Each says which sources support it.
 const RULES = [
-  { key: 'heat', title: 'Extreme heat', icon: '🔥', metric: 'tmax', test: (v) => v >= 35, sev: (v) => (v >= 40 ? 'extreme' : 'warning'), unit: '°C', tip: 'Stay hydrated, avoid midday sun.' },
-  { key: 'cold', title: 'Hard freeze / extreme cold', icon: '🥶', metric: 'tmin', test: (v) => v <= -10, sev: (v) => (v <= -20 ? 'extreme' : 'warning'), unit: '°C', tip: 'Risk of frostbite; protect pipes and people.' },
-  { key: 'wind', title: 'Strong wind', icon: '💨', metric: 'wmax', test: (v) => v >= 60, sev: (v) => (v >= 90 ? 'extreme' : 'warning'), unit: ' km/h', tip: 'Secure loose objects; travel may be affected.' },
-  { key: 'rain', title: 'Heavy rain', icon: '🌧️', metric: 'precip', test: (v) => v >= 40, sev: (v) => (v >= 80 ? 'extreme' : 'warning'), unit: ' mm', tip: 'Flash-flood risk in low-lying areas.' },
+  { key: 'heat', tk: 'heat', icon: '🔥', metric: 'tmax', test: (v) => v >= 35, sev: (v) => (v >= 40 ? 'extreme' : 'warning'), unit: '°C' },
+  { key: 'cold', tk: 'cold', icon: '🥶', metric: 'tmin', test: (v) => v <= -10, sev: (v) => (v <= -20 ? 'extreme' : 'warning'), unit: '°C' },
+  { key: 'wind', tk: 'wind', icon: '💨', metric: 'wmax', test: (v) => v >= 60, sev: (v) => (v >= 90 ? 'extreme' : 'warning'), unit: ' km/h',  },
+  { key: 'rain', tk: 'rain', icon: '🌧️', metric: 'precip', test: (v) => v >= 40, sev: (v) => (v >= 80 ? 'extreme' : 'warning'), unit: ' mm',  },
 ]
 export function deriveAlerts(main, sources) {
   const out = []
@@ -108,15 +111,21 @@ export function deriveAlerts(main, sources) {
       const peak = Math.max(...per.map((x) => (r.key === 'cold' ? -x.v : x.v))) * (r.key === 'cold' ? -1 : 1)
       const worst = r.key === 'cold' ? Math.min(...hit.map((x) => x.v)) : Math.max(...hit.map((x) => x.v))
       out.push({
-        id: `${r.key}-${d}`, icon: r.icon, title: r.title, severity: r.sev(worst), day: main.daily.time[1 + d], tip: r.tip,
+        id: `${r.key}-${d}`, icon: r.icon, title: t('al.' + r.tk), severity: r.sev(worst), day: main.daily.time[1 + d], tip: t('tip.' + r.tk),
         agree: hit.length, total: per.length,
-        detail: per.map((x) => `${x.s.label} ${fmt(x.v, r.unit)}`).join(' · '), peak,
+        detail: per.map((x) => `${srcLabel(x.s)} ${fmt(x.v, r.unit)}`).join(' · '), peak,
       })
     }
     const uv = main.daily.uv_index_max[1 + d]
-    if (uv >= 8) out.push({ id: `uv-${d}`, icon: '🕶️', title: uv >= 11 ? 'Extreme UV' : 'Very high UV', severity: uv >= 11 ? 'extreme' : 'watch', day: main.daily.time[1 + d], tip: 'Sunscreen, hat, shade 10:00–16:00.', agree: 1, total: 1, detail: `Open-Meteo UV index ${uv.toFixed(1)}` })
+    if (uv >= 8) out.push({ id: `uv-${d}`, icon: '🕶️', title: t(uv >= 11 ? 'al.uvext' : 'al.uvhigh'), severity: uv >= 11 ? 'extreme' : 'watch', day: main.daily.time[1 + d], tip: t('tip.uv'), agree: 1, total: 1, detail: t('al.detailUv', { v: uv.toFixed(1) }) })
   }
+  // Fog / mist: lowest hourly visibility in the next 48 h (only when humid, so smoke/dust is not mislabelled)
+  const n0 = nowIndex(main), vis = main.hourly.visibility ?? []
+  let low = null
+  for (let i = n0; i < Math.min(n0 + 48, vis.length); i++) if (vis[i] != null && vis[i] < 2000 && (main.hourly.relative_humidity_2m[i] ?? 0) >= 85 && (!low || vis[i] < low.v)) low = { v: vis[i], i }
+  if (low) out.push({ id: 'fog', icon: '🌫️', title: t('al.fog'), severity: low.v < 1000 ? 'warning' : 'watch', day: main.hourly.time[low.i].slice(0, 10), tip: t('tip.fog'), agree: 1, total: 1,
+    detail: t('al.detailFog', { v: (low.v / 1000).toFixed(1), t: main.hourly.time[low.i].replace('T', ' ') }) })
   const code = main.daily.weather_code
-  for (let d = 0; d < 4; d++) if (code[1 + d] >= 95) out.push({ id: `ts-${d}`, icon: '⛈️', title: 'Thunderstorms likely', severity: 'warning', day: main.daily.time[1 + d], tip: 'Avoid open areas and tall isolated objects.', agree: 1, total: 1, detail: 'Open-Meteo weather code ' + code[1 + d] })
+  for (let d = 0; d < 4; d++) if (code[1 + d] >= 95) out.push({ id: `ts-${d}`, icon: '⛈️', title: t('al.ts'), severity: 'warning', day: main.daily.time[1 + d], tip: t('tip.ts'), agree: 1, total: 1, detail: t('al.detailTs', { c: code[1 + d] }) })
   return out
 }

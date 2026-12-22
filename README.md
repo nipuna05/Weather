@@ -1,35 +1,38 @@
-# SkyPulse – live weather, forecasts, alerts
+# SkyPulse – live weather, alerts, storm maps
 
-One React + Vite codebase for **web**, **mobile web (PWA)** and the **mobile app** (Capacitor).
+One React + Vite codebase for **web**, **mobile web (PWA)** and the **Android app** (Capacitor). English, Sinhala (සිංහල), Tamil (தமிழ்).
 
-- Location browser: World › Continent › Region › Country › Province/State › City, plus worldwide search
-- Live dashboard (auto-refresh every 60 s), 24 h / 3 d / 7 d / 16 d forecast charts
-- **Compare sources**: ECMWF, GFS, DWD ICON, GEM, MET Norway and Open-Meteo best-match side by side; disagreements are stated explicitly ("GFS says X, ECMWF says Y")
-- Alerts: forecast-threshold warnings (with how many sources agree), official warnings (US, Canada, Norway), GDACS/NASA hazards, USGS earthquakes
-- Trending: hottest / coldest / windiest / wettest of 70 cities, live world board, most-viewed locations
+## What it does
+- **Filters drive the page**: World › Continent › Region › Country › Province/State › City (+ worldwide search, 📍 use my location). First visit guesses a city from the device time zone (no permission prompt).
+  - City view: live conditions, forecast (24 h–16 d), **History** (vs yesterday, last week, last year, 5-year average), **Compare sources**, **Map**, **News**.
+  - Area view (world/continent/region/country/province): live table of tracked cities, rankings, map, news for that area.
+- **Place details**: country, province and city cards (Wikipedia summary + Wikidata facts, in your language when an article exists).
+- **Compare sources**: ECMWF, GFS, DWD ICON, GEM, MET Norway and Open-Meteo best match side by side; disagreements stated explicitly ("GFS says X, ECMWF says Y").
+- **Map**: rain radar (animated), storms/cyclones with tracks, tornado & severe-storm warning areas (US NWS, Environment Canada), **fog/mist and haze/dust** with a now→+36 h slider, earthquakes, volcano/wildfire/flood events, city temperatures.
+- **Worldwide urgent strip** on every tab (GDACS red/orange, M6.5+ quakes / tsunami flag, named storms) plus a local alert banner.
+- **Install chooser** (Android / iOS / Windows): only the option matching the device is enabled.
+- **Share**: native share sheet, WhatsApp, Facebook, X, Telegram, LinkedIn, SMS, email, copy link, and a weather card image for Instagram/TikTok/Stories. Links reopen the same place, language and tab.
 
 ## Run
     npm install
-    npm run dev       # http://localhost:5173
-    npm run build     # production build in dist/
+    npm run dev        # http://localhost:5173
+    npm run build      # dist/
 
-## Mobile app (Android, Capacitor)
-The `android/` project is committed. Install Android Studio (JDK 17+), then:
-
-    npm run android:sync   # build web + copy into the Android project
-    npm run android:open   # open in Android Studio, press Run
-
-CI (`.github/workflows/android.yml`) builds a debug APK on every push: download it from the workflow run's Artifacts.
-iOS needs a Mac: `npm i @capacitor/ios && npx cap add ios`.
+## Android (Capacitor)
+    npm run android:sync   # build web + copy into android/
+    npm run android:open   # Android Studio
+CI builds a debug APK on every push (Actions → artifact). To publish a downloadable APK (the Android card then offers it), run the **Publish Android APK release** workflow or push a `v*` tag. iOS needs a Mac: `npm i @capacitor/ios && npx cap add ios`.
 
 ## Deploy
-Pushing to `main` deploys the web build to GitHub Pages (`.github/workflows/deploy.yml`).
-Live site: https://nipuna05.github.io/Weather/
+Push to `main` → GitHub Pages (`.github/workflows/deploy.yml`): https://nipuna05.github.io/Weather/
 
-## Official warning feeds
-US (NWS), Canada (Environment Canada), Norway (MET Norway), all called directly from the browser. Plus global GDACS and NASA EONET hazards and USGS earthquakes.
-Not yet: MeteoAlarm (Europe), UK Met Office, Australia BoM, JMA and others. They block browser access (CORS) and need a small server proxy.
+## Accuracy notes
+- Free data: "current" is model analysis, not a thermometer. Fog/mist is modelled visibility on a coarse grid; rain/snow/thunder are never labelled fog.
+- Official warnings are live for the US, Canada and Norway only; other countries link to their national service. MeteoAlarm and others block browser access and need a server proxy.
+- History compares Open-Meteo recent data with the ERA5 archive: small method differences are possible.
+- Sinhala/Tamil translations are machine-assisted drafts; please have a native speaker review. Missing strings fall back to English.
+- Area figures cover tracked cities only, not official area-wide numbers.
 
-## Notes on accuracy
-Free data: no source gives real station readings everywhere. "Current" is model analysis. Alerts other than US NWS are computed
-from forecast thresholds, not official warnings. Forecasts beyond ~7 days are low confidence.
+## Roadmap
+- Embeddable widget for other websites (deep links already allow a basic iframe).
+- More official warning feeds via a small proxy; PNG store icons / signed Android release; Windows desktop package.

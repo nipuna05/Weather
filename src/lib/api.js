@@ -18,7 +18,7 @@ export async function fetchMain(lat, lon) {
   const q = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 16, past_days: 1,
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,pressure_msl,cloud_cover,is_day',
-    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,relative_humidity_2m,pressure_msl,uv_index',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,relative_humidity_2m,pressure_msl,uv_index,visibility',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset',
   })
   return getJson(`${OM}?${q}`)
@@ -70,4 +70,26 @@ export const km = (a, b, c, d) => {
   const r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r
   const x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(x))
+}
+
+// Current weather + today's range for many places in one request (area dashboards)
+export async function fetchAreaWeather(cities) {
+  const out = []
+  for (let i = 0; i < cities.length; i += 60) {
+    const part = cities.slice(i, i + 60)
+    const q = new URLSearchParams({
+      latitude: part.map((c) => c.lat).join(','), longitude: part.map((c) => c.lon).join(','), timezone: 'auto', forecast_days: 1,
+      current: 'temperature_2m,apparent_temperature,wind_speed_10m,precipitation,weather_code,relative_humidity_2m',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
+      hourly: 'visibility',
+    })
+    const d = await getJson(`${OM}?${q}`)
+    const arr = Array.isArray(d) ? d : [d]
+    part.forEach((c, k) => {
+      const x = arr[k]
+      const nowH = Math.min(23, new Date(Date.now() + x.utc_offset_seconds * 1000).getUTCHours())
+      out.push({ ...c, ...x.current, hi: x.daily.temperature_2m_max[0], lo: x.daily.temperature_2m_min[0], rainProb: x.daily.precipitation_probability_max[0], rainSum: x.daily.precipitation_sum[0], vis: x.hourly?.visibility?.[nowH] ?? null })
+    })
+  }
+  return out
 }

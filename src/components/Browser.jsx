@@ -1,66 +1,57 @@
 import { useMemo, useState } from 'react'
 import { CITIES } from '../data/cities'
 import { searchPlaces } from '../lib/api'
+import { LEVELS, citiesIn } from '../lib/places'
+import { LANGS, placeName, setLang, t, useLang } from '../i18n'
 
-const LEVELS = ['continent', 'region', 'country', 'state', 'city']
-const LABELS = ['Continent', 'Region', 'Country', 'Province / State', 'City']
-
-export default function Browser({ current, onPick }) {
-  const [path, setPath] = useState([]) // chosen values for each level
-  const [q, setQ] = useState('')
-  const [hits, setHits] = useState([])
-  const [busy, setBusy] = useState(false)
-
+// Controlled filter: choosing any level loads that level's content (App decides what to show).
+export default function Browser({ path, current, onPath, onCity, onLocate }) {
+  const lang = useLang()
+  const [q, setQ] = useState(''), [hits, setHits] = useState([]), [busy, setBusy] = useState(false), [geoErr, setGeoErr] = useState(false)
   const level = path.length
-  const pool = useMemo(() => CITIES.filter((c) => path.every((p, i) => c[LEVELS[i]] === p)), [path])
-  const options = useMemo(() => {
-    if (level >= 5) return []
-    const key = LEVELS[level]
-    return [...new Set(pool.map((c) => c[key]))].sort()
-  }, [pool, level])
+  const options = useMemo(() => (level >= 5 ? [] : [...new Set(citiesIn(path).map((c) => c[LEVELS[level]]))].sort((a, b) => placeName(LEVELS[level], a).localeCompare(placeName(LEVELS[level], b)))), [path, level, lang])
 
   const choose = (v) => {
-    if (level === 4) { onPick(pool.find((c) => c.city === v)); return }
-    // skip levels that only have one option, so you don't click through pointless steps
+    if (level === 4) { onCity(citiesIn(path).find((c) => c.city === v)); return }
     let next = [...path, v]
-    for (;;) {
-      const p = CITIES.filter((c) => next.every((x, i) => c[LEVELS[i]] === x))
-      if (next.length >= 4) break
-      const opts = [...new Set(p.map((c) => c[LEVELS[next.length]]))]
+    // skip levels that only have one option so nobody clicks through pointless steps
+    while (next.length < 5) {
+      const opts = [...new Set(citiesIn(next).map((c) => c[LEVELS[next.length]]))]
       if (opts.length === 1) next = [...next, opts[0]]; else break
     }
-    setPath(next)
+    next.length === 5 ? onCity(citiesIn(next)[0]) : onPath(next)
   }
-
   const search = async (e) => {
-    e.preventDefault()
-    if (q.trim().length < 2) return
-    setBusy(true)
-    try { setHits(await searchPlaces(q.trim())) } catch { setHits([]) } finally { setBusy(false) }
+    e.preventDefault(); if (q.trim().length < 2) return
+    setBusy(true); try { setHits(await searchPlaces(q.trim())) } catch { setHits([]) } finally { setBusy(false) }
   }
-
+  const locate = () => {
+    setGeoErr(false)
+    navigator.geolocation?.getCurrentPosition((p) => onLocate(p.coords.latitude, p.coords.longitude), () => setGeoErr(true), { timeout: 10000 })
+  }
   return (
     <section className="card browser">
-      <form onSubmit={search} className="search">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any city or town in the world…" aria-label="Search place" />
-        <button disabled={busy}>{busy ? '…' : 'Search'}</button>
-      </form>
+      <div className="b-top">
+        <form onSubmit={search} className="search">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('br.ph')} aria-label={t('br.btn')} />
+          <button disabled={busy}>{busy ? '…' : t('br.btn')}</button>
+        </form>
+        <button className="chip" onClick={locate}>{t('ar.useLoc')}</button>
+        <select className="langsel" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
+      </div>
+      {geoErr && <div className="banner">{t('ar.locFail')}</div>}
       {hits.length > 0 && (
-        <ul className="hits">
-          {hits.map((h) => (
-            <li key={h.id}><button onClick={() => { onPick(h); setHits([]); setQ('') }}>
-              <b>{h.city}</b> <span>{[h.state, h.country].filter(Boolean).join(', ')}</span></button></li>
-          ))}
-        </ul>
+        <ul className="hits">{hits.map((h) => <li key={h.id}><button onClick={() => { onCity(h); setHits([]); setQ('') }}><b>{h.city}</b> <span>{[h.state, h.country].filter(Boolean).join(', ')}</span></button></li>)}</ul>
       )}
-      <nav className="crumbs" aria-label="Location path">
-        <button className={level === 0 ? 'on' : ''} onClick={() => setPath([])}>🌍 World</button>
-        {path.map((p, i) => <button key={i} className={i === level - 1 ? 'on' : ''} onClick={() => setPath(path.slice(0, i + 1))}>› {p}</button>)}
+      <nav className="crumbs" aria-label="path">
+        <button className={level === 0 ? 'on' : ''} onClick={() => onPath([])}>{t('br.world')}</button>
+        {path.map((p, i) => <button key={i} className={i === level - 1 ? 'on' : ''} onClick={() => (i === 4 ? null : onPath(path.slice(0, i + 1)))}>› {placeName(LEVELS[i], p)}</button>)}
       </nav>
-      {level < 5 && <div className="lvl">{LABELS[level]}</div>}
+      {level < 5 && <div className="lvl">{t('lvl.' + level)}</div>}
       <div className="chips">
-        {options.map((o) => <button key={o} className={'chip ' + (level === 4 && current?.city === o ? 'on' : '')} onClick={() => choose(o)}>{o}</button>)}
+        {options.map((o) => <button key={o} className={'chip ' + (level === 4 && current?.city === o ? 'on' : '')} onClick={() => choose(o)}>{placeName(LEVELS[level], o)}</button>)}
       </div>
     </section>
   )
 }
+export { CITIES }

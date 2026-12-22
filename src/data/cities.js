@@ -1,3 +1,5 @@
+import { SRI_LANKA } from './srilanka'
+
 // [continent, region, country, state/province, city, lat, lon]
 const R = [
 ['Asia','South Asia','Sri Lanka','Western','Colombo',6.93,79.85],
@@ -69,6 +71,6 @@ const R = [
 ['Oceania','Pacific Islands','Fiji','Central','Suva',-18.14,178.44],
 ['Antarctica','Antarctic Research','Antarctica','Ross Dependency','McMurdo Station',-77.85,166.67],
 ]
-export const CITIES = R.map(([continent, region, country, state, city, lat, lon]) => ({
+export const CITIES = [...R.map(([continent, region, country, state, city, lat, lon]) => ({
   id: `${city}|${country}`, continent, region, country, state, city, lat, lon,
-}))
+})), ...SRI_LANKA]

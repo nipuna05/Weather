@@ -53,8 +53,10 @@ const inPoly = (x, y, g) => {
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
   return polys.some((p) => inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h)))
 }
+let metnoCache
 async function metno(lat, lon) {
-  const d = await getJson('https://api.met.no/weatherapi/metalerts/2.0/current.json')
+  if (!metnoCache || Date.now() - metnoCache.t > 120000) metnoCache = { t: Date.now(), p: getJson('https://api.met.no/weatherapi/metalerts/2.0/current.json') }
+  const d = await metnoCache.p
   return d.features.filter((f) => f.geometry && inPoly(lon, lat, f.geometry)).map((f) => {
     const p = f.properties
     return { id: p.id, source: 'MET Norway', title: p.eventAwarenessName || p.event, text: p.description + (p.instruction ? ' ' + p.instruction : ''), area: p.area,
@@ -78,7 +80,7 @@ export async function fetchOfficial(lat, lon) {
 
 // ---- Worldwide hazards (not warnings): GDACS (UN/EU disaster alerts) + NASA EONET ----
 const GDACS_TYPES = { EQ: 'Earthquake', TC: 'Tropical cyclone', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire', TS: 'Tsunami' }
-export async function fetchHazards(lat, lon) {
+export async function fetchHazards(lat, lon, radius = 400) {
   const [g, n] = await Promise.allSettled([
     getJson('https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP'),
     getJson('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=10'),
@@ -89,14 +91,25 @@ export async function fetchHazards(lat, lon) {
     if (!c) continue
     const d = km(lat, lon, c[1], c[0])
     if (p.iscurrent === 'false') continue
-    if (d <= 400 || (p.alertlevel !== 'Green' && d <= 1500)) out.push({ id: 'g' + p.eventid + p.eventtype, source: 'GDACS (UN/EU)', kind: GDACS_TYPES[p.eventtype] ?? p.eventtype, title: p.name, text: p.severitydata?.severitytext, level: p.alertlevel, d, url: p.url?.report, time: p.fromdate })
+    if (d <= radius || (p.alertlevel !== 'Green' && d <= Math.max(1500, radius))) out.push({ id: 'g' + p.eventid + p.eventtype, source: 'GDACS (UN/EU)', kind: GDACS_TYPES[p.eventtype] ?? p.eventtype, title: p.name, text: p.severitydata?.severitytext, level: p.alertlevel, d, url: p.url?.report, time: p.fromdate })
   }
   if (n.status === 'fulfilled') for (const e of n.value.events) {
     const last = e.geometry[e.geometry.length - 1]
     if (last?.type !== 'Point') continue
     const d = km(lat, lon, last.coordinates[1], last.coordinates[0])
-    const limit = e.categories[0]?.id === 'wildfires' ? 150 : 400 // wildfires are very numerous, keep only close ones
+    const limit = e.categories[0]?.id === 'wildfires' ? Math.min(150, radius) : radius // wildfires are very numerous, keep only close ones
     if (d <= limit) out.push({ id: e.id, source: 'NASA EONET', kind: e.categories[0]?.title, title: e.title, text: null, level: null, d, url: e.sources?.[0]?.url ?? e.link, time: last.date })
   }
   return { items: out.sort((a, b) => a.d - b.d), ok: { gdacs: g.status === 'fulfilled', eonet: n.status === 'fulfilled' } }
+}
+
+// Official warnings for several points (area view): de-duplicated, only feeds that cover each point are asked.
+export async function fetchOfficialMany(points) {
+  const res = await Promise.all(points.slice(0, 25).map((p) => fetchOfficial(p.lat, p.lon)))
+  const seen = new Set(), alerts = [], statusMap = new Map()
+  for (const r of res) {
+    for (const a of r.alerts) if (!seen.has(a.id)) { seen.add(a.id); alerts.push(a) }
+    for (const s of r.status) { const o = statusMap.get(s.agency); statusMap.set(s.agency, { agency: s.agency, ok: (o ? o.ok : true) && s.ok }) }
+  }
+  return { alerts, status: [...statusMap.values()], feeds: [...statusMap.keys()] }
 }

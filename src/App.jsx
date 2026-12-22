@@ -3,123 +3,235 @@ import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
 import { theme, wmo } from './lib/codes'
+import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
+import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
+import { buildMessages, important } from './lib/messages'
+import { LEVELS, areaGeometry, citiesIn, guessCityFromTimeZone, levelOf, nearestCity, pathOfCity } from './lib/places'
+import { fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
 import Browser from './components/Browser'
-import Alerts from './components/Alerts'
+import Banner from './components/Banner'
+import GlobalUrgent from './components/GlobalUrgent'
+import News from './components/News'
+import InstallApp from './components/InstallApp'
+import ShareSheet from './components/ShareSheet'
+import { parseUrl, placeUrl } from './lib/share'
 import Compare from './components/Compare'
-import Trending from './components/Trending'
+import History from './components/History'
+import MapView from './components/MapView'
+import AreaBoard from './components/AreaBoard'
+import PlaceCards, { InfoCard } from './components/PlaceCards'
 import { DailyChart, DayStrip, HumidityUv, RainChart, TempChart, WindChart, dailyRows, hourlyRows } from './components/Charts'
 
 const REFRESH = 60 // seconds
-const RANGES = [['24h', '24 hours'], ['72h', '3 days'], ['7d', '7 days'], ['16d', '16 days']]
-const TABS = [['forecast', '📈 Forecast'], ['compare', '⚖️ Compare sources'], ['alerts', '🚨 Alerts & news'], ['trending', '🔥 Trending']]
+const RANGES = ['24h', '72h', '7d', '16d']
+const CITY_TABS = ['forecast', 'history', 'map', 'compare', 'news']
+const AREA_TABS = ['overview', 'map', 'news']
 const DEFAULT = CITIES.find((c) => c.city === 'Colombo')
 
+// A shared link wins over the saved place; it may also carry a language and a tab.
+const SHARED = parseUrl()
+if (SHARED.lang) setLang(SHARED.lang)
+function initialScope() {
+  if (SHARED.scope) return SHARED.scope
+  try { const s = JSON.parse(localStorage.getItem('scope')); if (s?.type === 'city' && s.loc) return s; if (s?.type === 'area' && Array.isArray(s.path)) return s } catch { /* ignore */ }
+  return { type: 'city', loc: guessCityFromTimeZone() ?? DEFAULT }
+}
+
 export default function App() {
-  const [loc, setLoc] = useState(() => { try { return JSON.parse(localStorage.getItem('loc')) ?? DEFAULT } catch { return DEFAULT } })
-  const [tab, setTab] = useState('forecast')
+  const lang = useLang()
+  const [scope, setScope] = useState(initialScope)
+  const [tab, setTab] = useState(() => ((scope.type === 'city' ? CITY_TABS : AREA_TABS).includes(SHARED.tab) ? SHARED.tab : scope.type === 'city' ? 'forecast' : 'overview'))
+  const [share, setShare] = useState(null)
   const [range, setRange] = useState('72h')
-  const [data, setData] = useState(null)
-  const [err, setErr] = useState(null)
-  const [updated, setUpdated] = useState(null)
-  const [left, setLeft] = useState(REFRESH)
-  const [tick, setTick] = useState(0)
+  const [data, setData] = useState(null), [err, setErr] = useState(null), [updated, setUpdated] = useState(null)
+  const [left, setLeft] = useState(REFRESH), [tick, setTick] = useState(0)
+  const [feeds, setFeeds] = useState(null), [quakes, setQuakes] = useState([])
+  const [mapFocus, setMapFocus] = useState(null)
 
-  const load = useCallback(async () => {
-    const [m, mod, met] = await Promise.allSettled([fetchMain(loc.lat, loc.lon), fetchModels(loc.lat, loc.lon), fetchMetNo(loc.lat, loc.lon)])
-    if (m.status === 'rejected') { setErr('Could not reach the weather service. Retrying…'); return }
-    setErr(null)
-    setData({ main: m.value, models: mod.value ?? null, metno: met.value ?? null, failed: [mod, met].map((r, i) => (r.status === 'rejected' ? ['Multi-model (ECMWF/GFS/ICON/GEM)', 'MET Norway'][i] : null)).filter(Boolean) })
-    setUpdated(new Date()); setLeft(REFRESH); setTick((t) => t + 1)
-  }, [loc])
+  const isCity = scope.type === 'city'
+  const loc = isCity ? scope.loc : null
+  const path = isCity ? (loc.continent ? pathOfCity(loc) : []) : scope.path
+  const areaPath = isCity ? path.slice(0, Math.min(path.length, 4)) : scope.path
+  const cities = useMemo(() => (isCity ? (loc.continent ? citiesIn(path.slice(0, 3)) : [loc]) : citiesIn(scope.path)), [scope]) // eslint-disable-line
+  const geo = useMemo(() => areaGeometry(isCity ? [loc] : cities), [scope]) // eslint-disable-line
+  const level = isCity ? 'city' : levelOf(scope.path)
+  const label = isCity ? loc.city : scope.path.length ? placeName(LEVELS[scope.path.length - 1], scope.path[scope.path.length - 1]) : t('br.world')
+  const tabs = isCity ? CITY_TABS : AREA_TABS
+  const activeTab = tabs.includes(tab) ? tab : tabs[0]
 
-  useEffect(() => { setData(null); load() }, [load])
-  useEffect(() => { const id = setInterval(() => setLeft((s) => (s <= 1 ? (load(), REFRESH) : s - 1)), 1000); return () => clearInterval(id) }, [load])
-
-  const pick = (c) => {
-    setLoc(c); localStorage.setItem('loc', JSON.stringify(c)); setTab('forecast')
-    const v = JSON.parse(localStorage.getItem('views') || '{}'); v[c.id] = (v[c.id] || 0) + 1; localStorage.setItem('views', JSON.stringify(v))
+  const go = (s) => {
+    setScope(s); localStorage.setItem('scope', JSON.stringify(s)); setTab(s.type === 'city' ? 'forecast' : 'overview'); setMapFocus(null)
+    if (s.type === 'city') { const v = JSON.parse(localStorage.getItem('views') || '{}'); v[s.loc.id] = (v[s.loc.id] || 0) + 1; localStorage.setItem('views', JSON.stringify(v)) }
   }
+  const pickCity = (c) => go({ type: 'city', loc: c })
+  // Share the current view, or one specific message (m)
+  const openShare = (m) => {
+    const url = placeUrl(scope, getLang(), m ? 'news' : activeTab)
+    if (m) return setShare({ title: `SkyPulse · ${label}`, text: `${m.title}${m.text ? ' – ' + m.text.slice(0, 140) : ''} (${label})`, url })
+    if (isCity && data) {
+      const c = data.main.current, w = wmo(c.weather_code), dr = dailyRows(data.main, 4)
+      const text = `${loc.city}: ${Math.round(c.temperature_2m)}°C, ${w[1]} · ${t('share.live')}`
+      return setShare({ title: `SkyPulse · ${loc.city}`, text, url, card: { city: loc.city, sub: [loc.state, loc.country].filter(Boolean).join(', ') || '📍', temp: Math.round(c.temperature_2m) + '°', icon: w[0], desc: w[1], days: dr.map((r) => ({ d: new Date(r.t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), icon: wmo(r.code)[0], hi: Math.round(r.hi) + '°', lo: Math.round(r.lo) + '°' })), note: t('share.cardNote'), footer: 'SkyPulse' } })
+    }
+    setShare({ title: `SkyPulse · ${label}`, text: `${label} · ${t('share.liveArea')}`, url })
+  }
+  const onLocate = (lat, lon) => {
+    const n = nearestCity(lat, lon)
+    pickCity(n.d < 100 ? n.c : { id: `gps|${lat.toFixed(2)},${lon.toFixed(2)}`, city: t('map.you'), state: '', country: '', lat, lon })
+  }
+
+  // ---- city weather ----
+  const load = useCallback(async () => {
+    if (!loc) return
+    const [m, mod, met] = await Promise.allSettled([fetchMain(loc.lat, loc.lon), fetchModels(loc.lat, loc.lon), fetchMetNo(loc.lat, loc.lon)])
+    if (m.status === 'rejected') { setErr(t('err.offline')); return }
+    setErr(null)
+    setData({ main: m.value, models: mod.value ?? null, metno: met.value ?? null, failed: [mod, met].map((r, i) => (r.status === 'rejected' ? ['ECMWF / GFS / ICON / GEM', 'MET Norway'][i] : null)).filter(Boolean) })
+    setUpdated(new Date()); setLeft(REFRESH); setTick((x) => x + 1)
+  }, [loc && loc.lat, loc && loc.lon]) // eslint-disable-line
+
+  useEffect(() => { setData(null); setFeeds(null); if (isCity) load() }, [scope]) // eslint-disable-line
+  useEffect(() => {
+    const id = setInterval(() => setLeft((s) => {
+      if (s > 1) return s - 1
+      if (isCity) load(); else { setTick((x) => x + 1); setUpdated(new Date()) }
+      return REFRESH
+    }), 1000)
+    return () => clearInterval(id)
+  }, [scope, load]) // eslint-disable-line
+  useEffect(() => { if (!isCity) setUpdated(new Date()) }, [scope]) // eslint-disable-line
+
+  // ---- news feeds for the viewed place / area ----
+  useEffect(() => {
+    let off = false
+    const radius = isCity ? 400 : Math.max(400, geo.radiusKm + 400)
+    const wide = !isCity && scope.path.length < 2 // world / continent: too wide for per-point warnings
+    Promise.all([
+      wide ? Promise.resolve({ alerts: [], status: [], feeds: [] }) : (isCity ? fetchOfficial(loc.lat, loc.lon) : fetchOfficialMany(cities)).catch(() => ({ alerts: [], status: [], feeds: [] })),
+      wide ? Promise.resolve({ items: [], ok: {} }) : fetchHazards(geo.lat, geo.lon, radius).catch(() => ({ items: [], ok: {} })),
+      fetchQuakeFeatures().catch(() => []),
+    ]).then(([o, h, q]) => { if (!off) { setFeeds({ official: o, haz: h }); setQuakes(q) } })
+    return () => { off = true }
+  }, [scope, tick]) // eslint-disable-line
 
   const calc = useMemo(() => {
     if (!data) return null
     const sources = buildSources(data.main, data.models, data.metno)
     return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), n: nowIndex(data.main) }
-  }, [data])
+  }, [data, lang])
+
+  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
+  const urgentLocal = useMemo(() => important(messages), [messages])
 
   const cur = data?.main.current
   const th = cur ? theme(cur.weather_code, cur.temperature_2m) : 'cloud'
-  const path = [loc.continent, loc.region, loc.country, loc.state, loc.city].filter(Boolean)
-
-  let rows = [], nowT
-  if (data) {
+  const pathText = (isCity ? path : scope.path).map((p, i) => placeName(LEVELS[i], p)).join(' › ')
+  let rows = [], nowT, vis = null
+  if (data && calc) {
     const n = calc.n, h = range === '24h' ? 24 : 72
     rows = range === '24h' || range === '72h' ? hourlyRows(data.main, Math.max(0, n - 6), h + 6) : []
-    nowT = data.main.hourly.time[n]
+    nowT = data.main.hourly.time[n]; vis = data.main.hourly.visibility?.[n]
   }
   const days = range === '16d' ? 16 : 7
   const dRows = data ? dailyRows(data.main, days) : []
-  const alertCount = calc?.alerts.length ?? 0
+  const alertCount = urgentLocal.length
+  const areaP = (() => { const o = {}; scope.path?.forEach((v, i) => { o[LEVELS[i]] = v }); return o })()
+  const views = JSON.parse(localStorage.getItem('views') || '{}')
+  const popular = Object.entries(views).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ c: CITIES.find((c) => c.id === id), n })).filter((x) => x.c)
 
   return (
-    <div className={'app t-' + th}>
+    <div className={'app t-' + (isCity ? th : 'cloud')}>
       <header className="top">
         <h1>🌦️ SkyPulse</h1>
-        <div className="live"><i className={err ? 'dot off' : 'dot'} />{err ? 'offline' : `LIVE · updated ${updated?.toLocaleTimeString() ?? '…'} · next in ${left}s`}</div>
+        <div className="live"><button className="chip" onClick={() => openShare()}>{t('share.btn')}</button><InstallApp /><i className={err ? 'dot off' : 'dot'} />{err ? t('live.off') : t('live.on', { time: updated ? fmtTime(updated) : '…', s: left })}</div>
       </header>
-      <Browser current={loc} onPick={pick} />
+
+      <Browser path={isCity ? (loc.continent ? path : []) : scope.path} current={loc} onPath={(p) => go({ type: 'area', path: p })} onCity={pickCity} onLocate={onLocate} />
+      <GlobalUrgent center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
+      <Banner msgs={urgentLocal} label={label} onView={() => setTab('news')} />
       {err && <div className="banner">{err}</div>}
 
-      {data && (
-        <section className="hero card">
-          <div>
-            <div className="path">{path.join(' › ')}</div>
-            <h2>{loc.city}</h2>
-            <div className="big">{wmo(cur.weather_code)[0]} {Math.round(cur.temperature_2m)}°C</div>
-            <div>{wmo(cur.weather_code)[1]} · feels like {Math.round(cur.apparent_temperature)}°</div>
-          </div>
-          <div className="stats">
-            <div><small>Wind</small><b>{Math.round(cur.wind_speed_10m)} km/h</b><em>gusts {Math.round(cur.wind_gusts_10m)}</em></div>
-            <div><small>Humidity</small><b>{cur.relative_humidity_2m}%</b></div>
-            <div><small>Pressure</small><b>{Math.round(cur.pressure_msl)} hPa</b></div>
-            <div><small>Cloud</small><b>{cur.cloud_cover}%</b></div>
-            <div><small>Rain now</small><b>{cur.precipitation} mm</b></div>
-            <div><small>UV today</small><b>{data.main.daily.uv_index_max[1]?.toFixed(1)}</b></div>
-          </div>
+      {isCity && data && (
+        <>
+          <section className="hero card">
+            <div>
+              <div className="path">{pathText || [loc.state, loc.country].filter(Boolean).join(' › ')}</div>
+              <h2>{loc.city}</h2>
+              <div className="big">{wmo(cur.weather_code)[0]} {Math.round(cur.temperature_2m)}°C</div>
+              <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(cur.apparent_temperature)}°</div>
+              {(() => { const c = fogClass(vis, cur.relative_humidity_2m, cur.weather_code); return c && <div className="fogtag">🌫️ {t('fog.' + c.id)} · {t('map.vis', { v: c.km.toFixed(1) })}</div> })()}
+            </div>
+            <div className="stats">
+              <div><small>{t('hero.wind')}</small><b>{Math.round(cur.wind_speed_10m)} km/h</b><em>{t('hero.gusts')} {Math.round(cur.wind_gusts_10m)}</em></div>
+              <div><small>{t('hero.hum')}</small><b>{cur.relative_humidity_2m}%</b></div>
+              <div><small>{t('hero.press')}</small><b>{Math.round(cur.pressure_msl)} hPa</b></div>
+              <div><small>{t('hero.cloud')}</small><b>{cur.cloud_cover}%</b></div>
+              <div><small>{t('hero.rain')}</small><b>{cur.precipitation} mm</b></div>
+              <div><small>{t('hero.uv')}</small><b>{data.main.daily.uv_index_max[1]?.toFixed(1)}</b></div>
+            </div>
+          </section>
+          <details className="placedetails" open><summary>{t('ov.title')}</summary><PlaceCards loc={loc} main={data.main} /></details>
+        </>
+      )}
+      {!isCity && (
+        <section className="hero card area-hero">
+          <div><div className="path">{pathText || t('br.world')}</div><h2>{label}</h2><div className="muted">{t('ar.title')} · {cities.length} {t('ar.cities').toLowerCase()}</div></div>
         </section>
       )}
 
-      <nav className="tabs">
-        {TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{k === 'alerts' && alertCount > 0 && <span className="badge">{alertCount}</span>}</button>)}
+      <nav className="tabs" role="tablist">
+        {tabs.map((k) => <button key={k} role="tab" aria-selected={activeTab === k} className={activeTab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(k === 'overview' ? 'tab.overview' : 'tab.' + k)}{k === 'news' && alertCount > 0 && <span className="badge">{alertCount}</span>}</button>)}
       </nav>
 
-      {!data && !err && tab !== 'trending' && <section className="card">Loading {loc.city}…</section>}
-      {data && calc && tab === 'forecast' && (
+      {isCity && !data && !err && <section className="card">{t('loading', { name: loc.city })}</section>}
+
+      {isCity && data && calc && activeTab === 'forecast' && (
         <>
-          <div className="ranges">{RANGES.map(([k, l]) => <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{l}</button>)}</div>
+          <div className="ranges">{RANGES.map((k) => <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{t('range.' + k)}</button>)}</div>
           {rows.length > 0 ? (
             <>
-              <section className="card"><h2>Temperature</h2><TempChart rows={rows} nowT={nowT} /></section>
+              <section className="card"><h2>{t('ch.temp')}</h2><TempChart rows={rows} nowT={nowT} /></section>
               <div className="grid2">
-                <section className="card"><h2>Rain</h2><RainChart rows={rows} nowT={nowT} /></section>
-                <section className="card"><h2>Wind</h2><WindChart rows={rows} nowT={nowT} /></section>
+                <section className="card"><h2>{t('ch.rain')}</h2><RainChart rows={rows} nowT={nowT} /></section>
+                <section className="card"><h2>{t('ch.wind')}</h2><WindChart rows={rows} nowT={nowT} /></section>
               </div>
-              <section className="card"><h2>Humidity & UV</h2><HumidityUv rows={rows} /></section>
+              <section className="card"><h2>{t('ch.humuv')}</h2><HumidityUv rows={rows} /></section>
             </>
-          ) : <section className="card"><h2>{days}-day outlook</h2><DailyChart rows={dRows} /></section>}
-          <section className="card"><h2>Next 10 days</h2><DayStrip rows={dailyRows(data.main, 10)} /></section>
-          <p className="muted small">Main numbers: Open-Meteo best-match model. Check the <b>Compare sources</b> tab to see where ECMWF, GFS, ICON, GEM and MET Norway disagree. Forecasts beyond ~7 days are low-confidence.</p>
+          ) : <section className="card"><h2>{t('ch.outlook', { n: days })}</h2><DailyChart rows={dRows} /></section>}
+          <section className="card"><h2>{t('ch.next10')}</h2><DayStrip rows={dailyRows(data.main, 10)} /></section>
+          <p className="muted small">{t('fc.note')}</p>
         </>
       )}
-      {data && calc && tab === 'compare' && (
+      {isCity && data && activeTab === 'history' && <History loc={loc} main={data.main} tick={tick} />}
+      {isCity && data && calc && activeTab === 'compare' && (
         <>
-          {data.failed.length > 0 && <div className="banner">Unavailable right now: {data.failed.join(', ')}. Comparison uses the remaining sources.</div>}
+          {data.failed.length > 0 && <div className="banner">{t('err.unavail', { list: data.failed.join(', ') })}</div>}
           <Compare comparison={calc.comparison} sources={calc.sources} main={data.main} nowIdx={calc.n} />
         </>
       )}
-      {data && calc && tab === 'alerts' && <Alerts loc={loc} derived={calc.alerts} tick={tick} />}
-      {tab === 'trending' && <Trending tick={tick} onPick={pick} />}
 
-      <footer>Data: Open-Meteo (CC BY 4.0), ECMWF/NOAA/DWD/Environment Canada via Open-Meteo, MET Norway, USGS, US NWS. Auto-refreshes every {REFRESH}s.</footer>
+      {!isCity && activeTab === 'overview' && (
+        <>
+          {level !== 'world' && <InfoCard level={level} p={areaP} label={t('lvl.' + (scope.path.length - 1))} />}
+          <AreaBoard cities={cities} tick={tick} onPick={pickCity} />
+          {level === 'world' && (
+            <section className="card"><h2>{t('tr.viewed')}</h2>
+              {popular.length === 0 ? <p className="muted">{t('tr.empty')}</p> : <div className="chips">{popular.map(({ c, n }) => <button className="chip" key={c.id} onClick={() => pickCity(c)}>{c.city} · {n}×</button>)}</div>}
+            </section>
+          )}
+        </>
+      )}
+
+      {activeTab === 'map' && (isCity ? data : true) && (
+        <MapView loc={isCity ? loc : null} bounds={isCity ? [[loc.lat - 3, loc.lon - 3], [loc.lat + 3, loc.lon + 3]] : geo.bounds} cities={cities} focus={mapFocus} tick={tick} />
+      )}
+      {activeTab === 'news' && (
+        <News msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}
+          isArea={!isCity} areaKm={geo.radiusKm + 400} onShare={openShare} />
+      )}
+
+      <ShareSheet open={!!share} onClose={() => setShare(null)} {...(share || {})} />
+      <footer>{t('foot', { s: REFRESH })}</footer>
     </div>
   )
 }

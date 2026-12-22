@@ -1,0 +1,86 @@
+import { useEffect, useMemo, useState } from 'react'
+import { fetchAreaWeather } from '../lib/api'
+import { wmo } from '../lib/codes'
+import { fmtNum, placeName, t, useLang } from '../i18n'
+import { fogClass } from '../lib/mapdata'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, ax, tip, C } from './Charts'
+
+const BOARDS = [
+  { key: 'temperature_2m', title: 'tr.hot', unit: '°C', color: C.hot, sort: -1 },
+  { key: 'temperature_2m', title: 'tr.cold', unit: '°C', color: C.cool, sort: 1 },
+  { key: 'wind_speed_10m', title: 'tr.wind', unit: ' km/h', color: C.teal, sort: -1 },
+  { key: 'precipitation', title: 'tr.rain', unit: ' mm', color: C.blue, sort: -1 },
+]
+
+// Live table + rankings for every tracked city in the chosen area. Numbers are for these cities only.
+export default function AreaBoard({ cities, tick, onPick, onData }) {
+  useLang()
+  const [rows, setRows] = useState(null), [err, setErr] = useState(false)
+  const ids = cities.map((c) => c.id).join('|')
+  useEffect(() => { setRows(null) }, [ids])
+  useEffect(() => {
+    let off = false
+    fetchAreaWeather(cities).then((r) => { if (!off) { setRows(r); setErr(false); onData?.(r) } }).catch(() => !off && setErr(true))
+    return () => { off = true }
+  }, [ids, tick]) // eslint-disable-line
+  const stats = useMemo(() => {
+    if (!rows?.length) return null
+    const by = (k, dir) => [...rows].sort((a, b) => dir * (b[k] - a[k]))[0]
+    return { avg: rows.reduce((a, r) => a + r.temperature_2m, 0) / rows.length, hot: by('temperature_2m', 1), cold: by('temperature_2m', -1), wet: by('rainSum', 1) }
+  }, [rows])
+  if (err) return <section className="card">{t('tr.err')}</section>
+  if (!rows) return <section className="card">{t('tr.loading')}</section>
+  const foggy = rows.map((r) => ({ r, c: fogClass(r.vis, r.relative_humidity_2m, r.weather_code) })).filter((x) => x.c)
+  return (
+    <>
+      <section className="card">
+        <h2>{t('ar.cities')} · {rows.length}</h2>
+        <div className="stat-row">
+          <div className="stat"><small>{t('ar.avg')}</small><b>{stats.avg.toFixed(1)}°C</b></div>
+          <div className="stat"><small>{t('ov.hottest')}</small><b>{stats.hot.city} {stats.hot.temperature_2m.toFixed(0)}°</b></div>
+          <div className="stat"><small>{t('ov.coolest')}</small><b>{stats.cold.city} {stats.cold.temperature_2m.toFixed(0)}°</b></div>
+        </div>
+        <p className="muted small">{t('ar.note', { n: rows.length })} {t('ar.pick')}</p>
+        {foggy.length > 0 && <div className="banner">🌫️ {t('map.affected')}: {foggy.map(({ r, c }) => `${r.city} (${t('fog.' + c.id)}, ${c.km.toFixed(1)} km)`).join(' · ')}</div>}
+        <div className="scroll">
+          <table className="cmp areat">
+            <thead><tr><th></th><th>{t('ov.city')}</th><th>{t('ar.now')}</th><th>{t('ar.hi')} / {t('ar.lo')}</th><th>{t('ar.rain')}</th><th>{t('hero.wind')}</th></tr></thead>
+            <tbody>
+              {[...rows].sort((a, b) => b.temperature_2m - a.temperature_2m).map((r) => (
+                <tr key={r.id} onClick={() => onPick(r)} className="clickrow" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onPick(r)}>
+                  <td>{wmo(r.weather_code)[0]}</td>
+                  <td>{r.city}<small className="muted"> {r.state ? placeName('state', r.state) : ''}</small></td>
+                  <td><b>{r.temperature_2m.toFixed(0)}°</b></td>
+                  <td>{Math.round(r.hi)}° / {Math.round(r.lo)}°</td>
+                  <td>{r.rainProb ?? 0}% · {fmtNum(r.rainSum ?? 0)} mm</td>
+                  <td>{Math.round(r.wind_speed_10m)} km/h</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {rows.length >= 4 && (
+        <div className="grid2">
+          {BOARDS.map((b) => {
+            const top = [...rows].filter((r) => r[b.key] != null).sort((x, y) => b.sort * (x[b.key] - y[b.key])).slice(0, 8).map((r) => ({ name: r.city, v: r[b.key], r }))
+            return (
+              <section className="card" key={b.title}>
+                <h2>{t(b.title)}</h2>
+                <ResponsiveContainer width="100%" height={Math.max(150, top.length * 32)}>
+                  <BarChart data={top} layout="vertical" margin={{ left: 20 }}>
+                    <CartesianGrid stroke={C.grid} horizontal={false} />
+                    <XAxis type="number" {...ax} />
+                    <YAxis type="category" dataKey="name" {...ax} width={100} />
+                    <Tooltip {...tip} formatter={(v) => `${v}${b.unit}`} cursor={{ fill: '#ffffff10' }} />
+                    <Bar dataKey="v" fill={b.color} radius={[0, 6, 6, 0]} onClick={(d) => onPick(d.r)} cursor="pointer" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </section>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+}

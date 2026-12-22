@@ -1,0 +1,48 @@
+import { CITIES } from '../data/cities'
+import { km } from './api'
+
+export const LEVELS = ['continent', 'region', 'country', 'state', 'city']
+export const citiesIn = (path) => CITIES.filter((c) => path.every((p, i) => c[LEVELS[i]] === p))
+export const pathOfCity = (c) => LEVELS.map((l) => c[l]).filter(Boolean)
+export const levelOf = (path) => (path.length === 0 ? 'world' : LEVELS[path.length - 1])
+
+// Pretend-centre and radius of a set of cities (for map fitting, nearby hazards and area news)
+export function areaGeometry(cities) {
+  if (!cities.length) return { lat: 0, lon: 0, radiusKm: Infinity, bounds: [[-60, -180], [75, 180]] }
+  const lat = cities.reduce((a, c) => a + c.lat, 0) / cities.length
+  const lon = cities.reduce((a, c) => a + c.lon, 0) / cities.length
+  const radiusKm = Math.max(...cities.map((c) => km(lat, lon, c.lat, c.lon)), 0)
+  const lats = cities.map((c) => c.lat), lons = cities.map((c) => c.lon)
+  const pad = cities.length === 1 ? 4 : 2
+  return { lat, lon, radiusKm, bounds: [[Math.min(...lats) - pad, Math.min(...lons) - pad], [Math.max(...lats) + pad, Math.max(...lons) + pad]] }
+}
+
+// First visit: guess from the device time zone (no permission prompt, nothing leaves the device).
+export function guessCityFromTimeZone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    const name = tz.split('/').pop().replace(/_/g, ' ')
+    return CITIES.find((c) => c.city === name) ?? null
+  } catch { return null }
+}
+
+export const nearestCity = (lat, lon) => CITIES.map((c) => ({ c, d: km(lat, lon, c.lat, c.lon) })).sort((a, b) => a.d - b.d)[0]
+
+// Official national weather / disaster agencies, for places where we have no live feed.
+export const NATIONAL = {
+  'Sri Lanka': [{ name: 'Department of Meteorology', url: 'https://meteo.gov.lk' }, { name: 'Disaster Management Centre', url: 'https://www.dmc.gov.lk' }],
+  India: [{ name: 'India Meteorological Department', url: 'https://mausam.imd.gov.in' }],
+  Pakistan: [{ name: 'Pakistan Meteorological Department', url: 'https://www.pmd.gov.pk' }],
+  Bangladesh: [{ name: 'Bangladesh Meteorological Department', url: 'https://www.bmd.gov.bd' }],
+  Japan: [{ name: 'Japan Meteorological Agency', url: 'https://www.jma.go.jp/jma/indexe.html' }],
+  Singapore: [{ name: 'National Environment Agency', url: 'https://www.nea.gov.sg/weather' }],
+  Thailand: [{ name: 'Thai Meteorological Department', url: 'https://www.tmd.go.th' }],
+  Indonesia: [{ name: 'BMKG', url: 'https://www.bmkg.go.id' }],
+  Philippines: [{ name: 'PAGASA', url: 'https://www.pagasa.dost.gov.ph' }],
+  Australia: [{ name: 'Bureau of Meteorology warnings', url: 'http://www.bom.gov.au/australia/warnings/' }],
+  'New Zealand': [{ name: 'MetService warnings', url: 'https://www.metservice.com/warnings/home' }],
+  'South Africa': [{ name: 'South African Weather Service', url: 'https://www.weathersa.co.za' }],
+  'United Kingdom': [{ name: 'Met Office warnings', url: 'https://www.metoffice.gov.uk/weather/warnings-and-advice/uk-warnings' }],
+}
+export const EUROPE = { name: 'MeteoAlarm (Europe)', url: 'https://meteoalarm.org' }
+export const WMO = { name: 'WMO Severe Weather Information Centre', url: 'https://severeweather.wmo.int' }

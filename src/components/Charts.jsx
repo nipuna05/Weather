@@ -1,11 +1,12 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { wmo } from '../lib/codes'
+import { fmtDate, locale, t } from '../i18n'
 
 export const C = { hot: '#ff6b4a', warm: '#ffb703', cool: '#38bdf8', blue: '#3b82f6', teal: '#2dd4bf', pink: '#f472b6', violet: '#a78bfa', lime: '#a3e635', grid: 'rgba(255,255,255,.08)', text: '#b8c4e0' }
 const ax = { stroke: C.text, tick: { fontSize: 11 }, tickLine: false, axisLine: false }
 const tip = { contentStyle: { background: '#101735ee', border: '1px solid #ffffff22', borderRadius: 10, color: '#fff' }, labelStyle: { color: '#fff' } }
-const hh = (t) => t.slice(11, 16), dd = (t) => new Date(t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })
-const hlabel = (t) => { const d = new Date(t); return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${hh(t)}` }
+const hh = (x) => x.slice(11, 16), dd = (x) => fmtDate(x + 'T12:00', { weekday: 'short', day: 'numeric' })
+const hlabel = (x) => `${fmtDate(x, { weekday: 'short' })} ${hh(x)}`
 
 export function hourlyRows(main, from, count) {
   const h = main.hourly
@@ -26,9 +27,9 @@ export function TempChart({ rows, nowT }) {
         <XAxis dataKey="t" {...ax} tickFormatter={(t) => (rows.length > 48 ? dd(t.slice(0, 10)) : hh(t))} interval={tick - 1} />
         <YAxis {...ax} unit="°" width={40} domain={['auto', 'auto']} />
         <Tooltip {...tip} labelFormatter={hlabel} formatter={(v, n) => [`${v}°C`, n]} />
-        <Area type="monotone" dataKey="temp" name="Temperature" stroke={C.hot} fill="url(#gT)" strokeWidth={2.5} />
-        <Line type="monotone" dataKey="feels" name="Feels like" stroke={C.violet} strokeDasharray="4 3" dot={false} strokeWidth={2} />
-        {nowT && <ReferenceLine x={nowT} stroke="#fff" strokeDasharray="3 3" label={{ value: 'NOW', fill: '#fff', fontSize: 11, position: 'top' }} />}
+        <Area type="monotone" dataKey="temp" name={t('ch.temp')} stroke={C.hot} fill="url(#gT)" strokeWidth={2.5} />
+        <Line type="monotone" dataKey="feels" name={t('ch.feels')} stroke={C.violet} strokeDasharray="4 3" dot={false} strokeWidth={2} />
+        {nowT && <ReferenceLine x={nowT} stroke="#fff" strokeDasharray="3 3" label={{ value: t('ch.now'), fill: '#fff', fontSize: 11, position: 'top' }} />}
       </AreaChart>
     </ResponsiveContainer>
   )
@@ -43,8 +44,8 @@ export function RainChart({ rows, nowT }) {
         <YAxis yAxisId="mm" {...ax} unit="mm" width={44} />
         <YAxis yAxisId="p" orientation="right" {...ax} unit="%" domain={[0, 100]} width={40} />
         <Tooltip {...tip} labelFormatter={hlabel} />
-        <Bar yAxisId="mm" dataKey="rain" name="Rain (mm)" fill={C.cool} radius={[4, 4, 0, 0]} />
-        <Line yAxisId="p" type="monotone" dataKey="prob" name="Chance of rain (%)" stroke={C.teal} dot={false} strokeWidth={2} />
+        <Bar yAxisId="mm" dataKey="rain" name={t('ch.rainmm')} fill={C.cool} radius={[4, 4, 0, 0]} />
+        <Line yAxisId="p" type="monotone" dataKey="prob" name={t('ch.prob')} stroke={C.teal} dot={false} strokeWidth={2} />
         {nowT && <ReferenceLine yAxisId="mm" x={nowT} stroke="#fff" strokeDasharray="3 3" />}
       </ComposedChart>
     </ResponsiveContainer>
@@ -60,7 +61,7 @@ export function WindChart({ rows, nowT }) {
         <XAxis dataKey="t" {...ax} tickFormatter={hh} interval={Math.max(0, Math.floor(rows.length / 8))} />
         <YAxis {...ax} unit=" km/h" width={64} />
         <Tooltip {...tip} labelFormatter={hlabel} />
-        <Area type="monotone" dataKey="wind" name="Wind (km/h)" stroke={C.teal} fill="url(#gW)" strokeWidth={2} />
+        <Area type="monotone" dataKey="wind" name={t('ch.windkmh')} stroke={C.teal} fill="url(#gW)" strokeWidth={2} />
         {nowT && <ReferenceLine x={nowT} stroke="#fff" strokeDasharray="3 3" />}
       </AreaChart>
     </ResponsiveContainer>
@@ -77,8 +78,8 @@ export function HumidityUv({ rows }) {
         <YAxis yAxisId="u" orientation="right" {...ax} domain={[0, 12]} width={30} />
         <Tooltip {...tip} labelFormatter={hlabel} />
         <Legend />
-        <Line yAxisId="h" dataKey="hum" name="Humidity %" stroke={C.blue} dot={false} strokeWidth={2} type="monotone" />
-        <Line yAxisId="u" dataKey="uv" name="UV index" stroke={C.warm} dot={false} strokeWidth={2} type="monotone" />
+        <Line yAxisId="h" dataKey="hum" name={t('ch.hum')} stroke={C.blue} dot={false} strokeWidth={2} type="monotone" />
+        <Line yAxisId="u" dataKey="uv" name={t('ch.uv')} stroke={C.warm} dot={false} strokeWidth={2} type="monotone" />
       </LineChart>
     </ResponsiveContainer>
   )
@@ -99,11 +100,11 @@ export function DailyChart({ rows }) {
         <XAxis dataKey="t" {...ax} tickFormatter={dd} interval={rows.length > 9 ? 1 : 0} />
         <YAxis yAxisId="t" {...ax} unit="°" width={40} />
         <YAxis yAxisId="r" orientation="right" {...ax} unit="mm" width={44} />
-        <Tooltip {...tip} labelFormatter={(t) => new Date(t + 'T12:00').toDateString()} />
+        <Tooltip {...tip} labelFormatter={(x) => fmtDate(x + 'T12:00', { dateStyle: 'full' })} />
         <Legend />
-        <Bar yAxisId="r" dataKey="rain" name="Rain (mm)" fill={C.cool} fillOpacity={0.55} radius={[4, 4, 0, 0]} />
-        <Line yAxisId="t" dataKey="hi" name="High °C" stroke={C.hot} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
-        <Line yAxisId="t" dataKey="lo" name="Low °C" stroke={C.violet} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
+        <Bar yAxisId="r" dataKey="rain" name={t('ch.rainmm')} fill={C.cool} fillOpacity={0.55} radius={[4, 4, 0, 0]} />
+        <Line yAxisId="t" dataKey="hi" name={t('ch.high')} stroke={C.hot} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
+        <Line yAxisId="t" dataKey="lo" name={t('ch.low')} stroke={C.violet} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
       </ComposedChart>
     </ResponsiveContainer>
   )
@@ -123,4 +124,4 @@ export function DayStrip({ rows }) {
   )
 }
 
-export { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer, Line, LineChart, Legend, tip, ax }
+export { Bar, BarChart, CartesianGrid, ComposedChart, Tooltip, XAxis, YAxis, ResponsiveContainer, Line, LineChart, Legend, ReferenceLine, tip, ax }
