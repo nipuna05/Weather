@@ -1,0 +1,50 @@
+name: Update national weather warnings (CAP)
+
+# Reads national CAP weather-warning feeds (WMO Alert Hub sources + Brazil INMET) and publishes the active alerts as JSON on the "data" branch (cap-world.json)
+# for the Cloudflare Worker route /cap. Runs every 15 minutes; a commit is made only when the alerts change or the hour changes (the Worker refuses a file older than 2 h).
+# GitHub may delay scheduled runs and pauses them after 60 days without repo activity.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: landslide-data # shared with the landslide workflows: all push to the data branch
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build cap-world.json
+        run: node scripts/cap-world.mjs "$RUNNER_TEMP/cap-world.json"
+      - name: Publish to the data branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data
+            git worktree add "$RUNNER_TEMP/data" origin/data
+            cd "$RUNNER_TEMP/data"; git checkout -B data origin/data
+          else
+            git worktree add --detach "$RUNNER_TEMP/data"
+            cd "$RUNNER_TEMP/data"; git checkout --orphan data; git rm -rf . >/dev/null 2>&1 || true
+          fi
+          # compare without the timestamp so quiet runs do not commit every 15 minutes; the hour in the file name of the commit keeps "generated" fresh within 1 h
+          node -e '
+            const fs=require("fs"),n=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/cap-world.json","utf8"));
+            let o=null;try{o=JSON.parse(fs.readFileSync("cap-world.json","utf8"))}catch{}
+            const strip=d=>JSON.stringify({...d,generated:d.generated?.slice(0,13)});
+            if(!o||strip(o)!==strip(n)) fs.writeFileSync("cap-world.json",JSON.stringify(n));
+          '
+          git add cap-world.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "National CAP warnings: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin data

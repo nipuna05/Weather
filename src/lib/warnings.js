@@ -19,7 +19,12 @@ export const OFFICIAL = [
 export const METEOALARM_URL = (import.meta.env.VITE_METEOALARM_PROXY_URL || '').replace(/\/$/, '')
 if (METEOALARM_URL) OFFICIAL.push({ id: 'dmc', country: 'Sri Lanka (DMC)', agency: 'Disaster Management Centre, Sri Lanka', box: [5.6, 79.3, 10.1, 82.2] })
 if (METEOALARM_URL) OFFICIAL.push({ id: 'meteoalarm', country: 'Europe (MeteoAlarm)', agency: 'MeteoAlarm (EUMETNET national weather services)', box: [34, -25, 72, 45] })
-export const coveringFeeds = (lat, lon) => OFFICIAL.filter((f) => inBox(lat, lon, f.box))
+// National CAP feeds (Brazil, Africa, Middle East, Caribbean, Pacific ...) through the same proxy: it knows which countries it can answer for. Asked only where no other feed above applies.
+if (METEOALARM_URL) OFFICIAL.push({ id: 'cap', country: 'National CAP feeds (INMET Brazil, Mauritius, Botswana, Egypt ...)', agency: 'National weather services (CAP feeds)', box: [-90, -180, 90, 180] })
+export const coveringFeeds = (lat, lon) => {
+  const f = OFFICIAL.filter((x) => inBox(lat, lon, x.box))
+  return f.length > 1 && f.some((x) => x.id === 'cap') ? f.filter((x) => x.id !== 'cap') : f // US, Canada, Norway, Europe, Sri Lanka have their own feed
+}
 
 const SEV = { yellow: 'watch', orange: 'warning', red: 'extreme' }
 
@@ -79,6 +84,16 @@ async function meteoalarm(lat, lon) {
   return [...d.matched.map((a) => mark(a, false)), ...d.national.map((a) => mark(a, true))]
 }
 
+// ---- Other countries via the proxy's /cap route (alerts matched to the point by polygon/circle on the server) ----
+async function cap(lat, lon) {
+  const d = await getJson(`${METEOALARM_URL}/cap?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)
+  if (d.status === 'outside') return null // no connected national feed for this country
+  if (d.status !== 'ok') throw new Error('cap ' + d.status)
+  const country = d.covered?.[0] ?? ''
+  return d.alerts.map((a) => ({ id: a.id, source: a.agency, title: a.title, text: [a.text, a.instruction].filter(Boolean).join(' '), area: a.broad ? `${t('ma.elsewhere', { country })} ${a.area}`.trim() : a.area,
+    severity: a.severity, from: a.from, until: a.until, url: a.url, broad: !!a.broad }))
+}
+
 // ---- Sri Lanka: Disaster Management Centre bulletins (read through the same proxy) ----
 const HOURS = 3600e3
 async function dmc() {
@@ -96,7 +111,7 @@ async function dmc() {
   return out
 }
 
-const RUN = { nws, eccc, metno, meteoalarm, dmc }
+const RUN = { nws, eccc, metno, meteoalarm, dmc, cap }
 // Official alerts for the place AND for cities around it: the extra ones are marked `near` with their distance. Cached 5 minutes (it asks up to 7 places).
 const aroundCache = new Map()
 export function fetchOfficialAround(origin, points) {

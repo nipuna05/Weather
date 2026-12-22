@@ -41,6 +41,14 @@ Official national landslide warnings for the point: **Norway** (NVE/Varsom CAP a
 
 **Volcano weekly digest (`/volcano`).** The Smithsonian/USGS Weekly Volcanic Activity Report parsed into items (volcano, country, coordinates, report period end, text). A weekly digest of what national agencies reported, not a live warning, and the feed can lag (on 22 Dec 2026 its newest report was for 26 Nov-2 Dec). The app shows only reports whose week ended in the last 14 days. Cached 1 h. USGS and GeoNet alert levels are read by the browser directly (they allow CORS).
 
+## National CAP weather warnings (`GET /cap?lat=..&lon=..`)
+Official weather warnings for countries outside the US, Canada, Norway, Europe and Sri Lanka. `.github/workflows/cap-world.yml` runs `scripts/cap-world.mjs` every 15 minutes: it reads 25 sources of the WMO Alert Hub (CAP files) plus Brazil's INMET and writes `cap-world.json` to the `data` branch (the free Worker plan has 10 ms CPU, too little to parse that many feeds). The route reads that file, finds the place's country, and returns the alerts whose drawn polygon or circle contains the point. An alert with no drawn area is returned as `broad` ("elsewhere in the country").
+- Never shown: Test / Exercise / Draft messages, Cancel messages and the alerts they or an Update replace, expired alerts, alerts starting more than 36 h away, severity Unknown.
+- `outside` = no connected feed for that country (the app says so, never "all clear"). `error` = feed failed on the last run, snapshot missing, or older than 2 h.
+- Connected countries are listed in `WORLD_SOURCES` (`worker/cap.js`); the hub has ~870 source IDs but only these had current alerts on 22 Dec 2026 (most others carry 2018 sample data). To add one, append it there. Tests: `node worker/test-cap.mjs`.
+- Not connected: Australia (BoM refuses automated access), Argentina, Chile, Mexico, South Africa, Kenya, Indonesia, Philippines, Japan / South Korea / India general weather, China. Malaysia's feed has no map areas (state names inside text), so matching a land point to it would be a guess.
+- INMET times are Brasilia time (UTC-3); the Amazon states are UTC-4 or -5, so a start/end can be off by 1-2 hours there.
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

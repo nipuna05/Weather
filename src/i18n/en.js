@@ -510,4 +510,6 @@ export default {
 "trk.rainNone":"There was no rainy day (1 mm or more) in this period; {fa} dry days were forecast wet.",
 "trk.note":"Last {n} days ({from}–{to}): yesterday's forecast compared with the weather model's own later analysis, the best free stand-in for a weather-station reading.",
 "off.banner":"Offline: showing the forecast saved {ago}. It may be out of date.",
+"cvg.capNote":"Matched to your exact spot by the warning area the agency drew. Warnings with no drawn area are marked \"elsewhere in the country\".",
+"cvg.wmissingText":"No usable live feed for: Australia (the Bureau of Meteorology does not allow automated access), Argentina, Chile, Mexico, South Africa, Kenya, Indonesia, Philippines, India (general weather), Japan and South Korea (general weather), China and most of Central Asia. The WMO Alert Hub lists many more agencies, but only the 25 above had current alerts when this was built. Elsewhere you see SkyPulse's own forecast checks, marked as estimated.",
 }

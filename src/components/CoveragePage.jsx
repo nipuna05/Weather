@@ -70,6 +70,9 @@ export default function CoveragePage({ open, onClose, place, official, landslide
           <>
             <h3>{t('cvg.connected')} ({WEATHER_OFFICIAL().length})</h3>
             {WEATHER_OFFICIAL().map((c) => <article key={c.country} className="cvg-c"><div className="cvg-ch"><b>{c.country}</b></div><small>{c.agency}</small></article>)}
+            <p className="muted small">{t('cvg.capNote')}</p>
+            <h3>{t('cvg.missing')}</h3>
+            <p className="muted small">{t('cvg.wmissingText')}</p>
             <h3>{t('cvg.estAll')}</h3>
             <p className="muted small">{t('cvg.estWeatherText')}</p>
             {hasRivers !== false && <><h3>{t('cvg.row.river')}</h3><p className="muted small">{t('cvg.riverText')}</p></>}

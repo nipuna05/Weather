@@ -1,4 +1,5 @@
 import { OFFICIAL } from './warnings'
+import { WORLD_SOURCES } from '../../worker/cap.js'
 
 // What is official and what is estimated. Keep this in step with worker/index.js (LANDSLIDE_FEEDS) and worker/README.md.
 // `how`: how a place is matched to an alert. `mins`: the longest a warning can lag (cache + refresh). `flag`: honest limits shown next to the country.
@@ -26,7 +27,10 @@ export const LANDSLIDE_MISSING = [
 ]
 
 // Weather warnings: the live list follows this build (the Europe and Sri Lanka DMC feeds need the proxy).
-export const WEATHER_OFFICIAL = () => OFFICIAL.map((f) => ({ country: f.country, agency: f.agency }))
+// National CAP feeds are listed one country at a time (the proxy builds them from the WMO Alert Hub list in worker/cap.js, plus Brazil's INMET).
+export const WEATHER_OFFICIAL = () => OFFICIAL.flatMap((f) => f.id === 'cap'
+  ? [{ country: 'Brazil', agency: 'INMET (Instituto Nacional de Meteorologia), text in Portuguese' }, ...WORLD_SOURCES.map((s) => ({ country: s.country, agency: 'National weather service via the WMO Alert Hub (CAP)' }))].sort((a, b) => a.country.localeCompare(b.country))
+  : [{ country: f.country, agency: f.agency }])
 
 export const ISSUES_URL = 'https://github.com/nipuna05/Weather/issues'
 

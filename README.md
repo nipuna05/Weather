@@ -2,6 +2,8 @@
 
 One React + Vite codebase for **web**, **mobile web (PWA)** and the **Android app** (Capacitor). English, Sinhala (සිංහල), Tamil (தமிழ்).
 
+- National weather warnings from 26 more countries (Brazil INMET, Mauritius, Botswana, Egypt, Nigeria, Jordan, Qatar and others) through CAP feeds (see worker/README.md).
+
 ## What it does
 - **Filters drive the page**: World › Continent › Region › Country › Province/State › City (+ worldwide search, 📍 use my location). First visit guesses a city from the device time zone (no permission prompt).
   - City view: live conditions, forecast (24 h–16 d), **History** (vs yesterday, last week, last year, 5-year average), **Compare sources**, **Map**, **News**.

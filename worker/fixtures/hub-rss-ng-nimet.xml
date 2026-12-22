@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss-style.xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <atom:link rel="hub" href="//alert-hub.appspot.com" />
+    <atom:link rel="self" href="https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml" type="application/rss+xml" />
+    <title>Latest alerts from Nigerian Meteorological Agency</title>
+    <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml</link>
+    <description>Latest alerts from Nigerian Meteorological Agency</description>
+    <language>en</language>
+    <copyright>public domain</copyright>
+    <pubDate>Fri, 18 Dec 2026 11:49:03 +0000</pubDate>
+    <lastBuildDate>Fri, 18 Dec 2026 11:49:03 +0000</lastBuildDate>
+    <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+    <image>
+      <title>Latest alerts from Nigerian Meteorological Agency</title>
+      <url>https://alert-hub.s3.amazonaws.com/images/ng-nimet-en.png</url>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml</link>
+    </image>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-18-11-48-56.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Kano, Bauchi, Katsina, Zamfara and Gombe states. Further deterioration in horizontal visibility is expected over Borno, Yobe, Jigawa, Kaduna, Kebbi, Adamawa, Taraba, Sokoto, the Federal Capital Territory, Plateau, Nasarawa, Benue, Kogi, Niger and Kwara states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.18.11.48.56</guid>
+      <pubDate>Fri, 18 Dec 2026 11:48:56 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-17-11-17-40.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Kano and Gombe states. Further deterioration in horizontal visibility is expected over Borno, Yobe, Jigawa, Bauchi, Zamfara, Katsina, Kaduna, Kebbi, Adamawa, Taraba, the Federal Capital Territory and Kwara states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.17.11.17.40</guid>
+      <pubDate>Thu, 17 Dec 2026 11:17:40 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-16-13-50-28.xml</link>
+      <description>Thick Dust Haze with horizontal visibility of less than or equal to 1000m is expected to affect parts of Sokoto, Yobe, Bauchi, Jigawa, Gombe, Adamawa, Kano, Kaduna, Katsina and Borno states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.16.13.50.28</guid>
+      <pubDate>Wed, 16 Dec 2026 13:50:28 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-10-10-04-25.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Kano, Borno, Katsina, Bauchi, Gombe and Zamfara states. Further deterioration in horizontal visibility is expected over Kebbi, Niger, Kaduna, the Federal Capital Territory and Kwara states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.10.10.4.25</guid>
+      <pubDate>Thu, 10 Dec 2026 10:04:25 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-09-10-34-51.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Katsina, Bauchi, Jigawa, Yobe, Gombe and Kano states. Further deterioration in horizontal visibility is expected over Borno, Bauchi, Adamawa, Taraba, Kaduna, Zamfara, Katsina, Kano states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.9.10.34.51</guid>
+      <pubDate>Wed, 09 Dec 2026 10:34:51 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-07-11-13-29.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Jigawa, Yobe, Gombe and Kano states. Further deterioration in horizontal visibility is expected over Bauchi, Adamawa, Taraba, Kaduna, Zamfara, Katsina, Kwara, Niger, the Federal Capital Territory and Plateau states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.7.11.13.29</guid>
+      <pubDate>Mon, 07 Dec 2026 11:13:29 +0000</pubDate>
+    </item>
+    <item>
+      <title>THICK DUST HAZE OVER PARTS OF NIGERIA</title>
+      <link>https://cap-sources.s3.amazonaws.com/ng-nimet-en/2026-12-06-10-41-49.xml</link>
+      <description>Thick dust haze with horizontal visibility of less than 1000m is observed over Borno, Bauchi and Kano states. Further deterioration in horizontal visibility is expected over Yobe, Jigawa, Gombe, Adamawa, Taraba, Kaduna, Zamfara, and Katsina states.</description>
+      <author>cfo@nimet.gov.ng (NiMet, Nigeria)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.566.0.2026.12.6.10.41.49</guid>
+      <pubDate>Sun, 06 Dec 2026 10:41:49 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

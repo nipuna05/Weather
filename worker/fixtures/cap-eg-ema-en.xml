@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/eg-ema-en/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.818.0.2026.12.18.19.22.37</cap:identifier>
+  <cap:sender>Phy.mh_hassaan@hotmail.com</cap:sender>
+  <cap:sent>2026-12-18T21:22:37+02:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>Phy.mh_hassaan@hotmail.com,urn:oid:2.49.0.1.818.0.2026.12.18.18.54.31,2026-12-18T20:54:31+02:00</cap:references>
+  <cap:info>
+    <cap:language>en</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Fog alert</cap:event>
+    <cap:responseType>Avoid</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-082</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-19T03:00:47+02:00</cap:onset>
+    <cap:expires>2026-12-19T09:00:47+02:00</cap:expires>
+    <cap:senderName>Egyptian Meteorological Authority</cap:senderName>
+    <cap:headline>Fog Warning for Saturday Morning, 19 December 202</cap:headline>
+    <cap:description>Mist are expected to form, occasionally becoming dense,
+
+  areas of Northern Egypt extending to Greater Cairo,  Northern Upper Egypt, Central Sinai and the Suez Canal cities.
+
+ The phenomenon may lead to reduced horizontal
+visibility on some roads</cap:description>
+    <cap:instruction>All concerned authorities are advised to take the necessary precautions and measures to
+minimize the potential impacts of the expect weather conditions</cap:instruction>
+    <cap:web>http://ema.gov.eg/</cap:web>
+    <cap:contact>Phy.mh_hassaan@hotmail.com</cap:contact>
+    <cap:area>
+      <cap:areaDesc>Northen parts of Egypt,delta,north east part</cap:areaDesc>
+      <cap:polygon>31.2143,33.7142 31.8572,31.0011 31.8056,25.3924 29.8310,25.0396 29.6937,28.1785 29.7042,30.0035 28.5672,31.7067 27.8704,34.2373 29.3443,34.9552 31.2143,33.7142</cap:polygon>
+    </cap:area>
+  </cap:info>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+    <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+  <ds:Reference><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>v7tTpal7NkV7suOjXescsdVyAb1Z9Zb8LwDpSAD6Rcs=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>DejerqkE+3kIRQ3XtBxmUUIrGcPOCqB6K5Eyjs5TrIHgQI9Iu1cwnyYGy1yrntcmQpNjQ39DOwNDNxa7NMgSlgqh8oBH0jmM18IIe2Y4crG96jflBEfBBv4gnTC7VZj7/tYCHgasN/mrzHnlC+hmFHRmtxSn9pRZIis8raWIVmOoGcknTAdIMCZ6CDccZR2XD5lSYqqNYh1DS6RJIguirfYkYUB4kZQxXjN2o+XrZi43jIaoSsdEmvlgEdYkB6w3tI0tWnZOkI1GU+xM28+WN6u2dvUMFUJaWQTGhbTrITONMqk9089TNakjWG2ATfROVXte1S1Be+vo2Pzfs3RfUg==</ds:SignatureValue>
+<ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIECzCCAvOgAwIBAgIBADANBgkqhkiG9w0BAQsFADCBnzELMAkGA1UEBhMCVVMxETAPBgNVBAgMCFZpcmdpbmlhMQ8wDQYDVQQHDAZSZXN0b24xFjAUBgNVBAoMDWFsZXJ0LWh1Yi5vcmcxDjAMBgNVBAsMBWFkbWluMRgwFgYDVQQDDA9FbGlvdCBDaHJpc3RpYW4xKjAoBgkqhkiG9w0BCQEWG2VsaW90LmouY2hyaXN0aWFuQGdtYWlsLmNvbTAeFw0xOTA3MjIxMDQzMzRaFw0yOTA3MTkxMDQzMzRaMIGfMQswCQYDVQQGEwJVUzERMA8GA1UECAwIVmlyZ2luaWExDzANBgNVBAcMBlJlc3RvbjEWMBQGA1UECgwNYWxlcnQtaHViLm9yZzEOMAwGA1UECwwFYWRtaW4xGDAWBgNVBAMMD0VsaW90IENocmlzdGlhbjEqMCgGCSqGSIb3DQEJARYbZWxpb3Quai5jaHJpc3RpYW5AZ21haWwuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw5KiaOWF0XAG8LmFOFmGpbf4a+Ro3Y7t85+ytyiPLWcdLyjvbiwzRBVu5A2MCBHjJQWmHm3Et3nJxnI58pN3VZ7/3cEEOYpsveR1EJuWwC6Ow9bU1qJjLvIfw+IQ9dmZ1XZuJZCUooeVdWb0JVjedUZ7gwBs3qHxypxEAFFYljDZsK3hjQVUBerE8U0TMSnpiol3slLcKtvY3ZDiSv+EIpmjjOVJqT4BlMB9+W+tYDDhb1uwBY+f9pa2kYgE4KUxA1uyn/HOi+KAYPK525EWnbfGM2xf001lwHDEo7W0fuooTi/WkUpz+WMKuxxhivCnE3WOTu1FCdBTCujfaLGsQwIDAQABo1AwTjAdBgNVHQ4EFgQU78XZNJmiTJXTwsXoPa1oXLbC0pkwHwYDVR0jBBgwFoAU78XZNJmiTJXTwsXoPa1oXLbC0pkwDAYDVR0TBAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAQf+N3RFE0qrcJ1R6PkfVBok3Pv3YV3C0BxKQkA4+3C56W16bVT27fBbLh2HL9UPfux2rzWJjBfthroz6hxFKs/OWmdKhBkjvpM5J261+HTQEbIuZEASq2DjS7CfUq4xAzL2GhBL440xmmWuMrcu7Mw6T8YedsVfid4P5bN4Wsa30Ffj+FgPdApiDOu4BLz7n632hZrKUk951ChdomJs/vLk1fu737IyzVzw0m3iMtR7MrU0FPBC+W9AxubmLTruaSnhOs6j9sJKhRmGqw9AyAxey19NaMy0O6qILTrlA2Pe+S1t2Xa0wWzB6cQu8v8viLnp5SKaWf/j69hwkf5139g==</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature></cap:alert>
+

@@ -13,6 +13,7 @@ import { metarStations, metarBox } from './metar.js'
 import { parseCad, mergeSpace, spaceUrl, SPACE_QUERIES } from './space.js'
 import { parseGvp } from './volcano.js'
 import { ndmaAlerts } from './pakistan.js'
+import { matchAlert } from './cap.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -359,6 +360,7 @@ async function pakistan(lat, lon, now, req, ctx) {
   if (now - Date.parse(d.checked + 'T23:59:59Z') > 3 * 86400e3) throw new Error('pk snapshot is old') // the hourly job has stopped: not an all clear
   return ndmaAlerts(d.advisories, a, now)
 }
+const CAP_SNAPSHOT = 'https://raw.githubusercontent.com/nipuna05/Weather/data/cap-world.json'
 // A feed's `caveat` code is returned in the response; the app shows the matching note next to an empty result (the feed is connected but rarely carries landslide alerts, so "no alert" is weak evidence).
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
@@ -389,6 +391,23 @@ export default {
       })
       if (!covered.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
       return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, caveats, alerts, updated: new Date().toISOString() }, req, env, 180)
+    }
+    if (u.pathname === '/cap') { // official weather warnings of national CAP feeds (snapshot built every 15 min by scripts/cap-world.mjs), matched to a point
+      const la = Number(q.get('lat')), lo = Number(q.get('lon'))
+      if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return json({ status: 'bad-request' }, req, env, 0)
+      try {
+        const r = await fetch(CAP_SNAPSHOT, { cf: { cacheTtl: 300, cacheEverything: true } })
+        if (!r.ok) throw new Error('cap snapshot ' + r.status) // no file: never claim all clear
+        const d = await r.json(), now = Date.now()
+        if (!Array.isArray(d.alerts) || !Array.isArray(d.sources) || !d.generated) throw new Error('cap snapshot format')
+        if (now - Date.parse(d.generated) > 2 * 3600e3) throw new Error('cap snapshot is old') // the 15-minute job has stopped: not an all clear
+        const country = ((await placeAt(la, lo, {})).country_code || '').toLowerCase() // a failed lookup is an error, not "outside"
+        const src = d.sources.filter((s) => s.cc === country && s.ok), failed = d.sources.filter((s) => s.cc === country && !s.ok)
+        if (!src.length && !failed.length) return json({ status: 'outside', covered: [], alerts: [], country }, req, env, 3600) // no connected feed for this country
+        if (!src.length) throw new Error('feed failed: ' + failed.map((s) => s.country).join(', '))
+        const alerts = d.alerts.map((a) => matchAlert(a, la, lo, { country, now })).filter(Boolean).map(({ polygons, circles, references, whole, ...a }) => a)
+        return json({ status: 'ok', covered: src.map((s) => s.country), country, alerts, generated: d.generated, updated: new Date().toISOString() }, req, env, 180)
+      } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
     }
     if (u.pathname === '/metar') { // airport observations around a point, to check fog forecasts against reality
       const la = Number(q.get('lat')), lo = Number(q.get('lon')), rad = Math.min(250, Math.max(20, Number(q.get('r')) || 150))
