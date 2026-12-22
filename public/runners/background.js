@@ -49,6 +49,24 @@ async function warnings(p, cfg, memo) {
   }
 }
 
+// River flood risk (Sri Lanka): GloFAS model flow via Open-Meteo, compared with each river's 1-in-5 / 1-in-20 year flow.
+async function rivers(cfg, memo) {
+  const list = cfg.rivers || []
+  if (!list.length) return
+  const r = await fetch('https://flood-api.open-meteo.com/v1/flood?latitude=' + list.map((x) => x.lat).join(',') + '&longitude=' + list.map((x) => x.lon).join(',') + '&daily=river_discharge&forecast_days=7')
+  const d = await r.json(), arr = Array.isArray(d) ? d : [d]
+  list.forEach((rv, i) => {
+    const q = arr[i].daily.river_discharge, t = arr[i].daily.time
+    let pk = -1
+    q.forEach((v, k) => { if (v != null && (pk < 0 || v > q[pk])) pk = k })
+    if (pk < 0 || q[pk] < rv.t5) return
+    const k = 'river:' + rv.id + ':' + t[pk]
+    if (memo[k]) return
+    memo[k] = Date.now()
+    notify(k, fill(cfg.strings.riverTitle, { river: rv.river, place: rv.place }), fill(cfg.strings.riverBody, { peak: Math.round(q[pk]), date: t[pk] }))
+  })
+}
+
 addEventListener('syncPlaces', (resolve, reject, args) => {
   try { save('cfg', args); resolve() } catch (e) { reject(e) }
 })
@@ -60,6 +78,7 @@ addEventListener('checkAlerts', async (resolve, reject) => {
     const memo = load('notified', {})
     const now = Date.now()
     for (const k in memo) if (now - memo[k] > 3 * 86400e3) delete memo[k]
+    if (cfg.settings.river) { try { await rivers(cfg, memo) } catch (e) { /* next run */ } }
     for (const p of cfg.places) {
       if (cfg.settings.rain) { try { await rainSoon(p, cfg, memo) } catch (e) { /* next run */ } }
       if (cfg.settings.warn) { try { await warnings(p, cfg, memo) } catch (e) { /* next run */ } }

@@ -1,4 +1,5 @@
-import { ago, kindName, t } from '../i18n'
+import { ago, fmtDate, kindName, t } from '../i18n'
+const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
 import { km } from './api'
 import { whereIs } from './places'
 
@@ -7,12 +8,16 @@ const KIND_ORDER = { official: 0, forecast: 1, hazard: 2, quake: 3 }
 const quakeSev = (m) => (m >= 7 ? 'extreme' : m >= 6 ? 'warning' : m >= 5 ? 'watch' : 'info')
 
 // One list for the banner and the News tab. center/radiusKm describe the viewed place or area.
-export function buildMessages({ official, haz, quakes, derived, center, radiusKm = 0 }) {
+export function buildMessages({ official, haz, quakes, derived, rivers, center, radiusKm = 0 }) {
   const out = []
-  for (const a of official?.alerts ?? []) out.push({ id: 'o' + a.id, kind: 'official', severity: a.severity, title: a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, url: a.url, weak: !!a.broad })
+  for (const a of official?.alerts ?? []) out.push({ id: 'o' + a.id, kind: 'official', severity: a.severity, title: a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url, weak: !!a.broad })
   for (const a of derived ?? []) {
     const agree = a.total > 1 ? t('al.agree', { a: a.agree, n: a.total }) + (a.agree < a.total ? t('al.partial') : t('al.all')) + '. ' : ''
     out.push({ id: 'f' + a.id, kind: 'forecast', severity: a.severity, title: `${a.icon} ${a.title}`, text: a.detail, extra: agree + a.tip, source: t('news.calc'), when: Date.parse(a.day + 'T12:00'), weak: a.total > 1 && a.agree * 2 < a.total })
+  }
+  for (const r of rivers ?? []) {
+    if (!r.ok || !SEV_RIVER[r.level]) continue
+    out.push({ id: 'r' + r.id, kind: 'forecast', severity: SEV_RIVER[r.level], title: `🌊 ${t('rv.' + r.level)}: ${r.river} (${r.place})`, text: t('rv.msg', { peak: Math.round(r.peak), date: fmtDate(r.peakDate, { weekday: 'short', day: 'numeric', month: 'short' }), ref: Math.round(r.level === 'severe' ? r.t20 : r.level === 'flood' ? r.t5 : r.t2) }), extra: t('rv.note'), source: t('rv.source'), when: Date.parse(r.peakDate + 'T12:00'), d: r.d })
   }
   for (const h of haz?.items ?? []) {
     const sev = h.level === 'Red' ? 'extreme' : h.level === 'Orange' ? 'warning' : 'info'

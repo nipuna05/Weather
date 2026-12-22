@@ -37,6 +37,8 @@ Push to `main` → GitHub Pages (`.github/workflows/deploy.yml`): https://nipuna
 - **Rain in the next hours** (15-minute precipitation; labelled as estimated outside areas with true 15-minute models), **forecast confidence** per day from how closely the independent models agree, and **saved places** (up to 5, on the device) with alerts for rain soon and official severe warnings.
 - Alerts: the Android app checks in the background (Capacitor Background Runner, `public/runners/background.js`, about every 15-30 min, Android decides). Background checks cover rain soon plus US and European warnings. The web version notifies only while the page is open.
 
+- **Sri Lanka:** DMC bulletins (through the proxy) and a river flow outlook for 16 rivers from the GloFAS flood model (Open-Meteo), compared with each river's own 1997-2025 history. The outlook is model-based, not an official gauge reading; thresholds are in `src/data/rivers.js`. Saved-place alerts can include flood risk on nearby rivers.
+
 ## Roadmap
 - Embeddable widget for other websites (deep links already allow a basic iframe).
 - More official warning feeds via a small proxy; PNG store icons / signed Android release; Windows desktop package.

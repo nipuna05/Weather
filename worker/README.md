@@ -9,6 +9,10 @@ MeteoAlarm's warning feeds (https://feeds.meteoalarm.org) send no CORS headers, 
 - Level 1 (green) and "AllClear" entries are dropped, and so are expired ones. Warnings starting more than 48 h ahead are dropped.
 - Norway is skipped (the app reads MET Norway directly). Points outside MeteoAlarm countries return `status: "outside"`.
 
+## Sri Lanka (`GET /lk`)
+
+The Disaster Management Centre (dmc.gov.lk) has no machine-readable alert feed, so the Worker reads its public report listings (weather advisories, landslide early warnings, river water level reports) and its Emergency Warnings RSS, and returns title, time and link. The bulletins themselves are PDFs; the app links to them and does not read them. Only a weather advisory is shown as a "watch", and an item in the DMC Emergency Warnings list as a "warning". Landslide and river-level reports are shown as information. If the DMC site changes its layout, this route will need updating.
+
 ## Known limits
 
 - Region lookup uses the EMMA_ID layer hosted by GeoSphere Austria (a third-party dataset). If it is missing a country, the Worker falls back to bounding boxes and only polygon matches are reliable there.

@@ -17,6 +17,7 @@ export const OFFICIAL = [
 ]
 // MeteoAlarm (about 37 European countries) is read through our own proxy because its feeds block browsers (see worker/).
 export const METEOALARM_URL = (import.meta.env.VITE_METEOALARM_PROXY_URL || '').replace(/\/$/, '')
+if (METEOALARM_URL) OFFICIAL.push({ id: 'dmc', country: 'Sri Lanka (DMC)', agency: 'Disaster Management Centre, Sri Lanka', box: [5.6, 79.3, 10.1, 82.2] })
 if (METEOALARM_URL) OFFICIAL.push({ id: 'meteoalarm', country: 'Europe (MeteoAlarm)', agency: 'MeteoAlarm (EUMETNET national weather services)', box: [34, -25, 72, 45] })
 export const coveringFeeds = (lat, lon) => OFFICIAL.filter((f) => inBox(lat, lon, f.box))
 
@@ -78,7 +79,24 @@ async function meteoalarm(lat, lon) {
   return [...d.matched.map((a) => mark(a, false)), ...d.national.map((a) => mark(a, true))]
 }
 
-const RUN = { nws, eccc, metno, meteoalarm }
+// ---- Sri Lanka: Disaster Management Centre bulletins (read through the same proxy) ----
+const HOURS = 3600e3
+async function dmc() {
+  const d = await getJson(`${METEOALARM_URL}/lk`)
+  if (d.status !== 'ok') throw new Error('dmc ' + d.status)
+  const fresh = (x, h) => x && Date.now() - Date.parse(x.time) < h * HOURS
+  const out = [], base = { source: 'Disaster Management Centre (Sri Lanka)', area: 'Sri Lanka' }
+  for (const e of d.emergency ?? []) out.push({ ...base, id: 'dmc-em-' + e.title, title: e.title, text: e.text, severity: 'warning', from: e.time, url: e.url })
+  const w = (d.reports.weather ?? []).find((x) => /advisory|warning|alert|cyclone|depression|low.pressure/i.test(x.title))
+  if (fresh(w, 36)) out.push({ ...base, id: 'dmc-w-' + w.time, title: w.title, text: t('lk.openReport'), severity: 'watch', from: w.time, url: w.url })
+  const l = (d.reports.landslide ?? [])[0]
+  if (fresh(l, 48)) out.push({ ...base, id: 'dmc-l-' + l.time, title: t('lk.landslide'), text: t('lk.openReport'), severity: 'info', from: l.time, url: l.url, source: base.source + ' · NBRO' })
+  const r = (d.reports.river ?? [])[0]
+  if (fresh(r, 24)) out.push({ ...base, id: 'dmc-r-' + r.time, title: t('lk.riverReport'), text: t('lk.openReport'), severity: 'info', from: r.time, url: r.url })
+  return out
+}
+
+const RUN = { nws, eccc, metno, meteoalarm, dmc }
 // Returns { alerts, status:[{agency, ok, count}] } so the UI can say honestly what was and wasn't checked.
 export async function fetchOfficial(lat, lon) {
   const feeds = coveringFeeds(lat, lon)

@@ -6,6 +6,9 @@ import { theme, wmo } from './lib/codes'
 import { IS_APP, cached as cachedUpdates, fetchUpdates, hasUnread } from './lib/updates'
 import Updates from './components/Updates'
 import Nowcast from './components/Nowcast'
+import RiversCard from './components/RiversCard'
+import { fetchRivers, inSriLanka } from './lib/rivers'
+import { km as kmBetween } from './lib/api'
 import Confidence from './components/Confidence'
 import SavedPlaces from './components/SavedPlaces'
 import { fetchHazards, fetchOfficial, fetchOfficialMany } from './lib/warnings'
@@ -118,7 +121,8 @@ export default function App() {
       wide ? Promise.resolve({ alerts: [], status: [], feeds: [] }) : (isCity ? fetchOfficial(loc.lat, loc.lon) : fetchOfficialMany(cities)).catch(() => ({ alerts: [], status: [], feeds: [] })),
       wide ? Promise.resolve({ items: [], ok: {} }) : fetchHazards(geo.lat, geo.lon, radius).catch(() => ({ items: [], ok: {} })),
       fetchQuakeFeatures().catch(() => []),
-    ]).then(([o, h, q]) => { if (!off) { setFeeds({ official: o, haz: h }); setQuakes(q) } })
+      (isCity ? inSriLanka(loc.lat, loc.lon) : scope.path[2] === 'Sri Lanka') ? fetchRivers().then((r) => r.map((x) => ({ ...x, d: kmBetween(geo.lat, geo.lon, x.lat, x.lon) }))).catch(() => null) : Promise.resolve(undefined),
+    ]).then(([o, h, q, rv]) => { if (!off) { setFeeds({ official: o, haz: h, rivers: rv }); setQuakes(q) } })
     return () => { off = true }
   }, [scope, tick]) // eslint-disable-line
 
@@ -128,7 +132,7 @@ export default function App() {
     return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), confidence: buildConfidence(data.main, sources), n: nowIndex(data.main) }
   }, [data, lang])
 
-  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
+  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
   const urgentLocal = useMemo(() => important(messages), [messages])
 
   const cur = data?.main.current
@@ -238,6 +242,7 @@ export default function App() {
       )}
       {activeTab === 'updates' && <Updates onSeen={(d) => setUnread(hasUnread(d))} />}
 
+      {activeTab === 'news' && feeds?.rivers !== undefined && <RiversCard rivers={feeds.rivers} isCity={isCity} place={label} />}
       {activeTab === 'news' && (
         <News msgs={messages} official={feeds?.official} loaded={!!feeds && (!isCity || !!data)} place={label} country={isCity ? loc.country : scope.path[2]} continent={isCity ? loc.continent : scope.path[0]} lat={geo.lat}
           isArea={!isCity} areaKm={geo.radiusKm + 400} onShare={openShare} />

@@ -108,10 +108,55 @@ function evaluate(warnings, lat, lon, codes, now) {
   return { matched, national }
 }
 
+// ---- Sri Lanka: Disaster Management Centre (dmc.gov.lk) ----
+// The DMC publishes no machine-readable alert feed, so this reads its public report listings (title, time, link) and its
+// "Emergency Warnings" RSS. The content of each bulletin is a PDF; we only pass on that a bulletin exists and where it is.
+const DMC = 'https://www.dmc.gov.lk'
+const DMC_LISTS = { weather: 2, landslide: 5, river: 6 }
+const decode = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim()
+const dmcFetch = (u) => fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SkyPulse/1.0)', Accept: 'text/html,application/rss+xml' }, cf: { cacheTtl: 600, cacheEverything: true } })
+async function dmcList(typeId) {
+  const r = await dmcFetch(`${DMC}/index.php?option=com_dmcreports&view=reports&Itemid=273&report_type_id=${typeId}&lang=en`)
+  if (!r.ok) throw new Error('dmc list ' + typeId + ' ' + r.status)
+  const html = await r.text(), out = []
+  for (const m of html.matchAll(/<tr class="rowdate_\d">([\s\S]*?)<\/tr>/g)) {
+    const td = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1])
+    const href = (m[1].match(/href="([^"]+)"/) || [])[1]
+    const date = decode(td[1] || ''), time = decode(td[2] || '')
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) continue
+    out.push({ title: decode(td[0] || ''), time: `${date}T${/^\d\d:\d\d$/.test(time) ? time : '00:00'}:00+05:30`, url: href ? new URL(href.replace(/&amp;/g, '&'), DMC).href : null })
+    if (out.length >= 3) break
+  }
+  return out
+}
+async function dmcEmergency() {
+  const r = await dmcFetch(`${DMC}/index.php?option=com_content&view=category&layout=blog&id=16&Itemid=237&format=feed&type=rss&lang=en`)
+  if (!r.ok) throw new Error('dmc emergency ' + r.status)
+  const xml = await r.text()
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 5).map((m) => ({
+    title: decode((m[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '').replace(/<!\[CDATA\[|\]\]>/g, ''),
+    text: decode(((m[1].match(/<description>([\s\S]*?)<\/description>/) || [])[1] || '').replace(/<!\[CDATA\[|\]\]>/g, '')).slice(0, 400),
+    time: (m[1].match(/<pubDate>([^<]*)/) || [])[1] ? new Date(m[1].match(/<pubDate>([^<]*)/)[1]).toISOString() : null,
+    url: (m[1].match(/<link>([^<]*)/) || [])[1] || null,
+  }))
+}
+async function sriLanka() {
+  const keys = Object.keys(DMC_LISTS)
+  const res = await Promise.allSettled([dmcEmergency(), ...keys.map((k) => dmcList(DMC_LISTS[k]))])
+  const reports = {}, failed = []
+  keys.forEach((k, i) => { if (res[i + 1].status === 'fulfilled') reports[k] = res[i + 1].value; else failed.push(k) })
+  if (res[0].status !== 'fulfilled') failed.push('emergency')
+  if (failed.length === keys.length + 1) throw new Error('dmc unreachable')
+  return { status: 'ok', emergency: res[0].status === 'fulfilled' ? res[0].value : null, reports, failed, updated: new Date().toISOString() }
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req, env), 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } })
-    const q = new URL(req.url).searchParams
+    const u = new URL(req.url), q = u.searchParams
+    if (u.pathname === '/lk') {
+      try { return json(await sriLanka(), req, env, 300) } catch (e) { return json({ status: 'error', message: String(e.message || e) }, req, env, 0) }
+    }
     const lat = Number(q.get('lat')), lon = Number(q.get('lon'))
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ status: 'bad-request' }, req, env, 0)
     const now = Date.now()

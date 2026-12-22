@@ -1,5 +1,7 @@
 import { analyseNowcast, fetchNowcast } from './nowcast'
 import { fetchOfficial } from './warnings'
+import { fetchRivers } from './rivers'
+import { nearbyRivers } from './notify'
 import { show } from './notify'
 import { t } from '../i18n'
 
@@ -10,6 +12,17 @@ const mark = (m, k) => { const now = Date.now(); for (const x in m) if (now - m[
 
 export async function checkSavedPlaces(places, settings) {
   const memo = seen()
+  const near = settings.river ? nearbyRivers(places) : []
+  if (near.length) {
+    try {
+      for (const r of (await fetchRivers(near)).filter((x) => x.ok && (x.level === 'flood' || x.level === 'severe'))) {
+        const k = 'river:' + r.id + ':' + r.peakDate
+        if (memo[k]) continue
+        mark(memo, k)
+        await show(t('ntf.riverTitle', { river: r.river, place: r.place }), t('ntf.riverBody', { peak: Math.round(r.peak), date: r.peakDate }), k)
+      }
+    } catch { /* try again next time */ }
+  }
   for (const p of places) {
     if (settings.rain) {
       try {

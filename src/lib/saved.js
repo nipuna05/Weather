@@ -4,7 +4,7 @@ export const MAX_SAVED = 5
 const KEY = 'saved', SET = 'saved.settings'
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 const subs = new Set()
-let snap = { places: read(KEY, []), settings: { rain: true, warn: true, on: false, ...read(SET, {}) } }
+let snap = { places: read(KEY, []), settings: { rain: true, warn: true, river: true, on: false, ...read(SET, {}) } }
 const emit = () => subs.forEach((f) => f())
 const commit = (next) => {
   snap = { ...snap, ...next }

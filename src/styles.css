@@ -137,3 +137,11 @@ a{color:#7dd3fc;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{
 .saved-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .chip-x{display:inline-flex;align-items:center;gap:2px}.chip-x .x{background:none;border:0;color:inherit;opacity:.6;cursor:pointer;padding:0 .3rem}
 .saved-alerts{margin-top:.6rem}.saved-alerts summary{cursor:pointer}.sw{display:block;margin:.4rem 0}
+
+/* rivers */
+.rv-row{margin:.7rem 0}.rv-head{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap}
+.rv-badge{margin-left:auto;font-size:.72rem;padding:.1rem .5rem;border-radius:1rem;color:#0b1220;font-weight:700}
+.rv-bar{position:relative;height:10px;border-radius:6px;background:#ffffff1a;margin:.35rem 0 .25rem;overflow:visible}
+.rv-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;opacity:.9}
+.rv-peak{position:absolute;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px}
+.rv-mark{position:absolute;top:0;bottom:0;width:1px;background:#ffffff66}
