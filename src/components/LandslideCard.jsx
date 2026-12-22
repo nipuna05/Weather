@@ -46,7 +46,8 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, o
       {official && official.covered.length > 0 && (
         <div className="ls-official">
           <h3>🏛️ {t('ls.national', { who: official.covered.join(', ') })}</h3>
-          {official.alerts.length === 0 && <p>✅ {t('ls.nationalNone', { who: official.covered.join(', ') })}</p>}
+          {official.alerts.length === 0 && !official.caveats?.length && <p>✅ {t('ls.nationalNone', { who: official.covered.join(', ') })}</p>}
+          {official.alerts.length === 0 && (official.caveats || []).map((c) => <p key={c}>ℹ️ {t('ls.cav.' + c)}</p>)}
           {official.failed.length > 0 && <p className="muted small">{t('ls.nationalFailed', { who: official.failed.join(', ') })}</p>}
           {official.alerts.map((a) => (
             <div key={a.id} className="ls-d">

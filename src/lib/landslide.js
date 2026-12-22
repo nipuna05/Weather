@@ -74,7 +74,7 @@ export function nbroDistrict(rep, name) {
 }
 export const NBRO_SEVERITY = { yellow: 'watch', amber: 'warning', red: 'extreme' }
 
-// ---------- 3. Official national landslide warnings through the proxy (Norway NVE, Hong Kong HKO, Japan JMA, Taiwan NCDR/SWCB, India NDMA Sachet; see worker/) ----------
+// ---------- 3. Official national landslide warnings through the proxy (Norway NVE, Hong Kong HKO, Japan JMA, Taiwan NCDR/SWCB, India NDMA Sachet, Nepal BIPAD; see worker/) ----------
 export const OFFICIAL_SEVERITY = { yellow: 'watch', orange: 'warning', red: 'extreme' }
 export async function fetchOfficialLandslides(lat, lon) {
   if (!METEOALARM_URL) return null
@@ -82,5 +82,5 @@ export async function fetchOfficialLandslides(lat, lon) {
   if (!r.ok) throw new Error('landslide proxy ' + r.status)
   const d = await r.json()
   if (d.status === 'error') throw new Error('landslide feeds unavailable')
-  return d.status === 'ok' ? { covered: d.covered, failed: d.failed || [], alerts: d.alerts } : { covered: [], failed: [], alerts: [] }
+  return d.status === 'ok' ? { covered: d.covered, failed: d.failed || [], caveats: d.caveats || [], alerts: d.alerts } : { covered: [], failed: [], alerts: [] }
 }

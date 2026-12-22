@@ -7,6 +7,7 @@
 
 import { JMA_TITLE, jmaRegion, parseJmaLandslide, jmaAlerts } from './jma.js'
 import { sachetAlerts } from './india.js'
+import { bipadAlerts, LANDSLIDE_HAZARD } from './nepal.js'
 
 const FEED = 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-'
 const REGIONS = 'https://gis.geosphere.at/maps/rest/services/Hosted/MeteoAlarm_Gap_Analysis_2026_WFL1/FeatureServer/3/query'
@@ -154,7 +155,7 @@ async function sriLanka() {
 }
 
 // ---- Official landslide warnings from national agencies (GET /landslide?lat=..&lon=..) ----
-// Norway: NVE / Varsom (CAP with polygons). Hong Kong: HKO Landslip Warning. Japan: JMA landslide warnings by municipality. Taiwan: NCDR CAP + SWCB debris-flow open data. India: NDMA Sachet alerts matched by state and district.
+// Norway: NVE / Varsom (CAP with polygons). Hong Kong: HKO Landslip Warning. Japan: JMA landslide warnings by municipality. Taiwan: NCDR CAP + SWCB debris-flow open data. India: NDMA Sachet alerts matched by state and district. Nepal: BIPAD portal landslide alerts.
 // To add a country: write a function (lat, lon, now) -> alerts[] (or null when the point is not really in that country) and register it in LANDSLIDE_FEEDS with its rough bounding box.
 const NVE = 'https://api01.nve.no/hydrology/forecast/landslide/v1.0.10/api/'
 const xtag = (s, tag) => { const m = s.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>')); return m ? m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim() : '' }
@@ -303,11 +304,15 @@ async function taiwan(lat, lon, now, req) {
 const SACHET = 'https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails'
 const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
 const SRI_LANKA = [5.8, 79.4, 9.95, 82.0] // inside India's rough box; the app's home market, so skip it without any lookup
-async function india(lat, lon, now) {
+function placeAt(lat, lon, ctx) { // ctx is one request's scratch object: India and Nepal share a single lookup
+  const key = lat.toFixed(2) + ',' + lon.toFixed(2)
+  ctx.places ??= {}
+  return (ctx.places[key] ??= fetch(`${NOMINATIM}?format=jsonv2&zoom=8&addressdetails=1&accept-language=en&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, { headers: { 'User-Agent': 'SkyPulse-landslide-lookup (+https://github.com/nipuna05/Weather)' }, cf: { cacheTtl: 604800, cacheEverything: true } })
+    .then((r) => { if (!r.ok) throw new Error('nominatim ' + r.status); return r.json() }).then((j) => j.address || {}))
+}
+async function india(lat, lon, now, req, ctx) {
   if (lat >= SRI_LANKA[0] && lat <= SRI_LANKA[2] && lon >= SRI_LANKA[1] && lon <= SRI_LANKA[3]) return null
-  const r = await fetch(`${NOMINATIM}?format=jsonv2&zoom=8&addressdetails=1&accept-language=en&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, { headers: { 'User-Agent': 'SkyPulse-landslide-lookup (+https://github.com/nipuna05/Weather)' }, cf: { cacheTtl: 604800, cacheEverything: true } })
-  if (!r.ok) throw new Error('nominatim ' + r.status)
-  const a = (await r.json()).address || {}
+  const a = await placeAt(lat, lon, ctx)
   if (a.country_code !== 'in') return null // inside the box but not India (Nepal, Bangladesh, the sea ...)
   const sr = await fetch(SACHET, { cf: { cacheTtl: 120, cacheEverything: true } })
   if (!sr.ok) throw new Error('sachet ' + sr.status)
@@ -315,12 +320,24 @@ async function india(lat, lon, now) {
   if (!Array.isArray(records)) throw new Error('sachet format')
   return sachetAlerts(records, { state: a.state, district: a.state_district, county: a.county }, now)
 }
+// ---- Nepal: BIPAD portal landslide alerts (open API, polygons) ----
+const BIPAD = `https://bipadportal.gov.np/api/v1/alert/?hazard=${LANDSLIDE_HAZARD}&limit=50&ordering=-started_on`
+async function nepal(lat, lon, now, req, ctx) {
+  if ((await placeAt(lat, lon, ctx)).country_code !== 'np') return null // the box also covers northern India and Tibet
+  const r = await fetch(BIPAD, { cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!r.ok) throw new Error('bipad ' + r.status)
+  const d = await r.json()
+  if (!Array.isArray(d.results)) throw new Error('bipad format')
+  return bipadAlerts(d.results, lat, lon, now)
+}
+// A feed's `caveat` code is returned in the response; the app shows the matching note next to an empty result (the feed is connected but rarely carries landslide alerts, so "no alert" is weak evidence).
 const LANDSLIDE_FEEDS = [
   { id: 'nve', country: 'Norway', box: [57.5, 4, 81.5, 35], run: nve },
   { id: 'hko', country: 'Hong Kong', box: [22.1, 113.8, 22.6, 114.5], run: hko },
   { id: 'jma', country: 'Japan', box: [24, 122.9, 46, 146.5], run: japan },
   { id: 'tw', country: 'Taiwan', box: [21.7, 118, 26.4, 122.3], run: taiwan },
   { id: 'in', country: 'India', box: [6.5, 68, 37.2, 97.5], run: india },
+  { id: 'np', country: 'Nepal', box: [26.3, 80, 30.5, 88.3], run: nepal, caveat: 'NP' },
 ]
 
 export default {
@@ -332,14 +349,15 @@ export default {
       if (!Number.isFinite(la) || !Number.isFinite(lo)) return json({ status: 'bad-request' }, req, env, 0)
       const feeds = LANDSLIDE_FEEDS.filter((f) => la >= f.box[0] && la <= f.box[2] && lo >= f.box[1] && lo <= f.box[3])
       if (!feeds.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
-      const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now(), req)))
-      const alerts = [], failed = [], covered = []
+      const ctx = {}
+      const res = await Promise.allSettled(feeds.map((f) => f.run(la, lo, Date.now(), req, ctx)))
+      const alerts = [], failed = [], covered = [], caveats = []
       res.forEach((r, i) => {
-        if (r.status === 'fulfilled') { if (r.value) { covered.push(feeds[i].country); alerts.push(...r.value) } } // null: inside the box but not in that country
+        if (r.status === 'fulfilled') { if (r.value) { covered.push(feeds[i].country); alerts.push(...r.value); if (feeds[i].caveat) caveats.push(feeds[i].caveat) } } // null: inside the box but not in that country
         else { covered.push(feeds[i].country); failed.push(feeds[i].country) }
       })
       if (!covered.length) return json({ status: 'outside', covered: [], alerts: [] }, req, env, 3600)
-      return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, alerts, updated: new Date().toISOString() }, req, env, 180)
+      return json({ status: failed.length === covered.length ? 'error' : 'ok', covered, failed, caveats, alerts, updated: new Date().toISOString() }, req, env, 180)
     }
     if (u.pathname === '/whereami') {
       // Approximate place of the visitor, from the network location Cloudflare already computes for every request (no third party, nothing stored).

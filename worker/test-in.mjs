@@ -64,15 +64,15 @@ j = await call(18.81, 82.71); eq('State alias (Orissa = Odisha)', j.alerts.lengt
 nomCalls = 0
 net = { [NOM]: () => { nomCalls++; return R({}) }, [SAC]: ok([]) }
 j = await call(6.93, 79.85); eq('Colombo: skipped without any lookup', [j.status, nomCalls], ['outside', 0])
-net = { [NOM]: addr('Bagmati', 'Kathmandu', 'Kathmandu', 'np'), [SAC]: ok([]) }
-j = await call(27.7, 85.3); eq('Kathmandu (inside the India box, not India): outside', j.status, 'outside')
+net = { [NOM]: addr('Bagmati', 'Kathmandu', 'Kathmandu', 'np'), [SAC]: ok([]), 'https://bipadportal.gov.np/': ok({ results: [] }) }
+j = await call(27.7, 85.3); eq('Kathmandu (inside the India box, not India): India does not claim it, Nepal does', j.covered, ['Nepal'])
 
 // failures must not look like "no warning"
 net = { [NOM]: darj, [SAC]: bad() }
 function bad() { return () => R('err', 503) }
 j = await call(27.04, 88.26); eq('Sachet down -> error, not all-clear', [j.status, j.failed], ['error', ['India']])
 net = { [NOM]: bad(), [SAC]: ok([]) }
-j = await call(27.04, 88.26); eq('Place lookup down -> error, not all-clear', [j.status, j.failed], ['error', ['India']])
+j = await call(27.04, 88.26); eq('Place lookup down -> error, not all-clear (Darjeeling is also inside the Nepal box, so both feeds report it)', [j.status, j.failed], ['error', ['India', 'Nepal']])
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed')
 process.exit(fails ? 1 : 0)
