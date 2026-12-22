@@ -27,3 +27,16 @@ allprojects {
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
+
+// Background Runner ships a local .aar. Android Gradle Plugin refuses to bundle a library that has a local .aar dependency
+// ("Direct local .aar file dependencies are not supported when building an AAR"), so the plugin only compiles against it
+// and the app module (app/build.gradle) packages it instead.
+project(':capacitor-background-runner') {
+    afterEvaluate { p ->
+        def aar = rootProject.file('../node_modules/@capacitor/background-runner/android/src/main/libs/android-js-engine-release.aar')
+        p.configurations.named('implementation').configure { c ->
+            c.dependencies.removeIf { d -> d instanceof org.gradle.api.artifacts.FileCollectionDependency }
+        }
+        p.dependencies.add('compileOnly', p.files(aar))
+    }
+}

@@ -40,6 +40,7 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    implementation files(rootProject.file('../node_modules/@capacitor/background-runner/android/src/main/libs/android-js-engine-release.aar'))
 }
 
 apply from: 'capacitor.build.gradle'
