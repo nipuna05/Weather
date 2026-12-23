@@ -3,6 +3,42 @@
  "read": 5,
  "advisories": [
   {
+   "url": "https://www.ndma.gov.pk//storage/advisories/December2026/6b2bae87ef7d2.pdf",
+   "issued": "2026-12-22T19:00:00.000Z",
+   "from": "2026-12-22T19:00:00.000Z",
+   "to": "2026-12-24T19:00:00.000Z",
+   "assumed": true,
+   "subject": "Rain/ Snowfall Predicted in Upper Parts of the Country from 25th to 27th December",
+   "impacts": [
+    {
+     "text": "Moderate to heavy rainfall/ snowfall may cause slippery conditions and road blockages, and trigger landslides/ avalanches in vulnerable areas of Kashmir (Neelum Valley, Hattian, Bagh, Haveli & Rawalakot), upper Khyber Pakhtunkhwa (Dir, Chitral, Swat, Kohistan, Shangla, Naran, Kaghan, Buner, Battagram, Mansehra, Haripur and Abbottabad), Gilgit-Baltistan, Murree and Galiyat from 25th to 27th December 2026 .",
+     "areas": [
+      "Neelum",
+      "Hattian",
+      "Bagh",
+      "Haveli",
+      "Rawalakot",
+      "Dir",
+      "Chitral",
+      "Swat",
+      "Kohistan",
+      "Shangla",
+      "Naran",
+      "Kaghan",
+      "Buner",
+      "Battagram",
+      "Mansehra",
+      "Haripur",
+      "Abbottabad",
+      "Gilgit-Baltistan",
+      "Murree",
+      "Galiyat"
+     ],
+     "level": "yellow"
+    }
+   ]
+  },
+  {
    "url": "https://www.ndma.gov.pk//storage/advisories/December2026/6b23d5d121c2f.pdf",
    "issued": "2026-12-16T19:00:00.000Z",
    "from": "2026-12-18T19:00:00.000Z",
