@@ -1,95 +1,69 @@
 {
  "source": "NBRO Landslide Early Warning, published by the Disaster Management Centre of Sri Lanka",
  "latest": {
-  "messageId": "LEWM-15-12-2026-1600-14",
-  "update": 14,
-  "validFrom": "2026-12-15T16:00:00+05:30",
-  "validTo": "2026-12-16T16:00:00+05:30",
+  "messageId": "LEWM-25-12-2026-1200-00",
+  "update": null,
+  "validFrom": "2026-12-25T12:00:00+05:30",
+  "validTo": "2026-12-26T12:00:00+05:30",
   "districts": [
+   {
+    "district": "Badulla",
+    "levels": {
+     "yellow": [
+      {
+       "name": "Rideemaliyadda"
+      },
+      {
+       "name": "Uva Paranagama"
+      },
+      {
+       "name": "Meegahakiwula"
+      }
+     ],
+     "amber": [],
+     "red": []
+    }
+   },
    {
     "district": "Kandy",
     "levels": {
-     "yellow": [
-      {
-       "name": "Medadumbara"
-      },
-      {
-       "name": "Panvila"
-      },
-      {
-       "name": "Deltota"
-      },
-      {
-       "name": "Ududumbara"
-      },
-      {
-       "name": "Pathahewaheta"
-      },
+     "yellow": [],
+     "amber": [
       {
        "name": "Minipe"
+      },
+      {
+       "name": "Udadumbara"
       }
      ],
-     "amber": [],
      "red": []
     }
    },
    {
-    "district": "Kegalle",
+    "district": "Nuwara Eliya",
     "levels": {
      "yellow": [
       {
-       "name": "Ruwanwella",
-       "fresh": true
+       "name": "Mathurata"
       },
       {
-       "name": "Warakapola",
-       "fresh": true
-      },
-      {
-       "name": "Rambukkana",
-       "fresh": true
-      },
-      {
-       "name": "Dehiowita",
-       "fresh": true
-      },
-      {
-       "name": "Deraniyagala",
-       "fresh": true
+       "name": "Hanguranketha"
       }
      ],
-     "amber": [],
-     "red": []
-    }
-   },
-   {
-    "district": "Ratnapura",
-    "levels": {
-     "yellow": [
+     "amber": [
       {
-       "name": "Balangoda",
-       "fresh": true
+       "name": "Walapane"
       },
       {
-       "name": "Kaltota",
-       "fresh": true
-      },
-      {
-       "name": "Kuruwita",
-       "fresh": true
-      },
-      {
-       "name": "Imbulpe",
-       "fresh": true
+       "name": "Nildandahinna"
       }
      ],
-     "amber": [],
      "red": []
     }
    }
   ],
-  "issued": "2026-12-15T16:00:00+05:30",
-  "url": "https://www.dmc.gov.lk/images/dmcreports/Landslide_early_warning_report_at_1600hrs_on_2026__1797331531.pdf"
+  "issued": "2026-12-25T12:00:00+05:30",
+  "url": "https://www.dmc.gov.lk/images/dmcreports/LEWM_25-12-2026_12_00__1798184117.pdf"
  },
  "previous": []
 }
