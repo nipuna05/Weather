@@ -1,54 +1,13 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-25T04:33:31Z",
+ "landslideTime": "2026-12-25T09:03:38Z",
  "regions": {
   "140000": {
-   "t": "2026-12-25T04:33:31Z",
+   "t": "2026-12-25T09:03:38Z",
    "office": "横浜地方気象台",
    "title": "神奈川県土砂災害警報・注意報",
-   "headline": "東部では、土砂災害に注意してください。",
-   "items": [
-    {
-     "code": "1420100",
-     "name": "横須賀市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Yokosuka City"
-    },
-    {
-     "code": "1420400",
-     "name": "鎌倉市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Kamakura City"
-    },
-    {
-     "code": "1420800",
-     "name": "逗子市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Zushi City"
-    },
-    {
-     "code": "1421000",
-     "name": "三浦市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Miura City"
-    },
-    {
-     "code": "1430100",
-     "name": "葉山町",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Hayama Town"
-    }
-   ]
+   "headline": "注意報を解除します。",
+   "items": []
   },
   "460040": {
    "t": "2026-12-20T12:30:26Z",
