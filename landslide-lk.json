@@ -1,23 +1,36 @@
 {
  "source": "NBRO Landslide Early Warning, published by the Disaster Management Centre of Sri Lanka",
  "latest": {
-  "messageId": "LEWM-25-12-2026-1200-00",
+  "messageId": "LEWM-26-12-2026-1200-01",
   "update": null,
-  "validFrom": "2026-12-25T12:00:00+05:30",
-  "validTo": "2026-12-26T12:00:00+05:30",
+  "validFrom": "2026-12-26T12:00:00+05:30",
+  "validTo": "2026-12-27T12:00:00+05:30",
   "districts": [
    {
     "district": "Badulla",
     "levels": {
      "yellow": [
       {
-       "name": "Rideemaliyadda"
-      },
-      {
        "name": "Uva Paranagama"
       },
       {
+       "name": "Rideemaliyadda"
+      },
+      {
        "name": "Meegahakiwula"
+      }
+     ],
+     "amber": [],
+     "red": []
+    }
+   },
+   {
+    "district": "Galle",
+    "levels": {
+     "yellow": [
+      {
+       "name": "Niyagama",
+       "fresh": true
       }
      ],
      "amber": [],
@@ -30,10 +43,10 @@
      "yellow": [],
      "amber": [
       {
-       "name": "Minipe"
+       "name": "Udadumbara"
       },
       {
-       "name": "Udadumbara"
+       "name": "Minipe"
       }
      ],
      "red": []
@@ -52,18 +65,18 @@
      ],
      "amber": [
       {
-       "name": "Walapane"
+       "name": "Nildandahinna"
       },
       {
-       "name": "Nildandahinna"
+       "name": "Walapane"
       }
      ],
      "red": []
     }
    }
   ],
-  "issued": "2026-12-25T12:00:00+05:30",
-  "url": "https://www.dmc.gov.lk/images/dmcreports/LEWM_25-12-2026_12_00__1798184117.pdf"
+  "issued": "2026-12-26T12:00:00+05:30",
+  "url": "https://www.dmc.gov.lk/images/dmcreports/Landslide_Ew__Report_at_1200_hrs_on_2026__1798267484.pdf"
  },
  "previous": []
 }
