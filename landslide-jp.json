@@ -1,6 +1,6 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-25T09:03:38Z",
+ "landslideTime": "2026-12-28T18:25:30Z",
  "regions": {
   "140000": {
    "t": "2026-12-25T09:03:38Z",
@@ -8,6 +8,22 @@
    "title": "神奈川県土砂災害警報・注意報",
    "headline": "注意報を解除します。",
    "items": []
+  },
+  "180000": {
+   "t": "2026-12-28T18:25:30Z",
+   "office": "福井地方気象台",
+   "title": "福井県土砂災害警報・注意報",
+   "headline": "嶺北では、土砂災害に注意してください。",
+   "items": [
+    {
+     "code": "1820800",
+     "name": "あわら市",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Awara City"
+    }
+   ]
   }
  }
 }
