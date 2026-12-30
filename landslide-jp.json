@@ -1,6 +1,6 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-30T14:00:07Z",
+ "landslideTime": "2026-12-30T18:00:55Z",
  "regions": {
   "140000": {
    "t": "2026-12-25T09:03:38Z",
@@ -24,36 +24,11 @@
    "items": []
   },
   "460040": {
-   "t": "2026-12-30T14:00:07Z",
+   "t": "2026-12-30T18:00:55Z",
    "office": "名瀬測候所",
    "title": "奄美地方（鹿児島県）土砂災害警報・注意報",
-   "headline": "奄美地方では、土砂災害に注意してください。",
-   "items": [
-    {
-     "code": "4653000",
-     "name": "徳之島町",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Tokunoshima Town"
-    },
-    {
-     "code": "4653100",
-     "name": "天城町",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Amagi Town"
-    },
-    {
-     "code": "4653200",
-     "name": "伊仙町",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Isen Town"
-    }
-   ]
+   "headline": "注意報を解除します。",
+   "items": []
   }
  }
 }
