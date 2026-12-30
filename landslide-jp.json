@@ -1,6 +1,6 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-29T23:03:55Z",
+ "landslideTime": "2026-12-30T07:35:53Z",
  "regions": {
   "140000": {
    "t": "2026-12-25T09:03:38Z",
@@ -10,36 +10,11 @@
    "items": []
   },
   "150000": {
-   "t": "2026-12-29T23:03:55Z",
+   "t": "2026-12-30T07:35:53Z",
    "office": "新潟地方気象台",
    "title": "新潟県土砂災害警報・注意報",
-   "headline": "中越、上越では、土砂災害に注意してください。",
-   "items": [
-    {
-     "code": "1520500",
-     "name": "柏崎市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Kashiwazaki City"
-    },
-    {
-     "code": "1522200",
-     "name": "上越市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Joetsu City"
-    },
-    {
-     "code": "1550400",
-     "name": "刈羽村",
-     "kind": "レベル２土砂災害注意報",
-     "status": "継続",
-     "level": 2,
-     "en": "Kariwa Village"
-    }
-   ]
+   "headline": "注意報を解除します。",
+   "items": []
   },
   "180000": {
    "t": "2026-12-29T07:08:58Z",
