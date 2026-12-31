@@ -553,4 +553,6 @@ export default {
 "geo.Australia & NZ":"Australie et Nouvelle-Zélande",
 "geo.Pacific Islands":"Îles du Pacifique",
 "geo.Antarctic Research":"Recherche antarctique",
+"hero.feelsNote":"« Ressenti » est calculé à partir de la température, de l’humidité et du vent (Open-Meteo). D’autres services, comme le Met Office britannique, utilisent leur propre formule : leur valeur peut différer de quelques degrés.",
+"hero.feelsWhy":"Que signifie « ressenti » ?",
 }

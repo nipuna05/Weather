@@ -528,4 +528,6 @@ export default {
 "dir.WNW":"WNW",
 "dir.NW":"NW",
 "dir.NNW":"NNW",
+"hero.feelsNote":"“Feels like” is calculated from temperature, humidity and wind (Open-Meteo apparent temperature). Other services, such as the UK Met Office, use their own formula, so their number can differ by a few degrees.",
+"hero.feelsWhy":"What does “feels like” mean?",
 }

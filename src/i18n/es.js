@@ -690,4 +690,6 @@ export default {
 "geo.Australia & NZ":"Australia y Nueva Zelanda",
 "geo.Pacific Islands":"Islas del Pacífico",
 "geo.Antarctic Research":"Investigación antártica",
+"hero.feelsNote":"«Sensación térmica» se calcula con la temperatura, la humedad y el viento (Open-Meteo). Otros servicios, como el Met Office del Reino Unido, usan su propia fórmula, así que su cifra puede diferir unos grados.",
+"hero.feelsWhy":"¿Qué es la «sensación térmica»?",
 }

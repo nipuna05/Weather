@@ -210,7 +210,7 @@ export default function App() {
               <div className="path">{pathText || [loc.state, loc.country].filter(Boolean).join(' › ')}</div>
               <h2>{loc.city}</h2>
               <div className="big">{wmo(cur.weather_code)[0]} {Math.round(cur.temperature_2m)}°C</div>
-              <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(cur.apparent_temperature)}°</div>
+              <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(cur.apparent_temperature)}° <details className="feelnote"><summary aria-label={t('hero.feelsWhy')}>ⓘ</summary><p className="muted small">{t('hero.feelsNote')}</p></details></div>
               {(() => { const c = fogClass(vis, cur.relative_humidity_2m, cur.weather_code); return c && <div className="fogtag">🌫️ {t('fog.' + c.id)} · {t('map.vis', { v: c.km.toFixed(1) })}</div> })()}
             </div>
             <div className="stats">

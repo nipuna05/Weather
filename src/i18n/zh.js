@@ -553,4 +553,6 @@ export default {
 "geo.Australia & NZ":"澳大利亚和新西兰",
 "geo.Pacific Islands":"太平洋岛屿",
 "geo.Antarctic Research":"南极科考",
+"hero.feelsNote":"“体感温度”由气温、湿度和风速计算得出（Open-Meteo）。英国气象局等其他服务使用各自的公式，数值可能相差几度。",
+"hero.feelsWhy":"“体感温度”是什么意思？",
 }

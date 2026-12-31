@@ -553,4 +553,6 @@ export default {
 "geo.Australia & NZ":"Australia & Selandia Baru",
 "geo.Pacific Islands":"Kepulauan Pasifik",
 "geo.Antarctic Research":"Riset Antartika",
+"hero.feelsNote":"“Terasa seperti” dihitung dari suhu, kelembapan, dan angin (Open-Meteo). Layanan lain, seperti Met Office Inggris, memakai rumus sendiri sehingga angkanya bisa berbeda beberapa derajat.",
+"hero.feelsWhy":"Apa arti “terasa seperti”?",
 }

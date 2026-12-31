@@ -690,4 +690,6 @@ export default {
 "geo.Australia & NZ":"أستراليا ونيوزيلندا",
 "geo.Pacific Islands":"جزر المحيط الهادئ",
 "geo.Antarctic Research":"أبحاث أنتاركتيكا",
+"hero.feelsNote":"«درجة الحرارة المحسوسة» تُحسب من الحرارة والرطوبة والرياح (Open-Meteo). خدمات أخرى مثل UK Met Office تستخدم معادلتها الخاصة، فقد يختلف رقمها ببضع درجات.",
+"hero.feelsWhy":"ما معنى «الحرارة المحسوسة»؟",
 }
