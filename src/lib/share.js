@@ -1,4 +1,5 @@
 import { CITIES } from '../data/cities'
+import { LANGS } from '../i18n'
 
 const base = () => location.origin + location.pathname
 
@@ -24,7 +25,7 @@ export function parseUrl() {
   else if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
     out.scope = { type: 'city', loc: { id: `url|${lat.toFixed(3)},${lon.toFixed(3)}`, city: (q.get('n') || '').slice(0, 60) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, country: (q.get('cn') || '').slice(0, 60), state: (q.get('st') || '').slice(0, 60), lat, lon } }
   } else if (a) { const path = a.split('~').slice(0, 4); if (CITIES.some((x) => path.every((p, i) => [x.continent, x.region, x.country, x.state][i] === p))) out.scope = { type: 'area', path } }
-  if (['en', 'si', 'ta'].includes(q.get('l'))) out.lang = q.get('l')
+  if (LANGS.some((x) => x.id === q.get('l'))) out.lang = q.get('l')
   if (q.get('t')) out.tab = q.get('t')
   return out
 }

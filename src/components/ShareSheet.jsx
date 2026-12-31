@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t, useLang } from '../i18n'
 import { makeCard, targets } from '../lib/share'
+import { IS_APP } from '../lib/updates'
 
 // Share dialog: native share sheet when the device has one, direct links for the big platforms, copy link, and an image card.
 export default function ShareSheet({ open, onClose, title, text, url, card }) {
@@ -44,6 +45,7 @@ export default function ShareSheet({ open, onClose, title, text, url, card }) {
             </div>
           </div>
         )}
+        <p className="small"><a href={IS_APP ? 'https://nipuna05.github.io/Weather/builder.html' : './builder.html'} target="_blank" rel="noopener"> {/* inside the app the page must come from the public site, so the code it makes points there */}🧩 {t('wg.embed')}</a></p>
         <p className="muted small">{t('share.note')}</p>
       </div>
     </div>

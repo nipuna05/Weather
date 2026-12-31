@@ -1,0 +1,47 @@
+/* Self-contained styles for the embeddable card. Transparent page so the rounded corners show on the host site. */
+html, body { margin: 0; padding: 0; background: transparent; }
+body { font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif; }
+.sp { box-sizing: border-box; border-radius: 16px; padding: 14px; color: var(--tx); background: var(--bg); border: 1px solid var(--bd); overflow: hidden; }
+.sp * { box-sizing: border-box; }
+.sp a { color: inherit; text-decoration: none; }
+.sp a:hover { text-decoration: underline; }
+
+.sp-dark { --tx: #f2f5ff; --mu: #b6c2e2; --bd: #ffffff26; --chip: #ffffff1c; --bg: linear-gradient(160deg, #0b1030, #1b2a6b 60%, #3b1d6e); }
+.sp-dark.sp-sun { --bg: linear-gradient(160deg, #0a2a6b, #1e6fd9 60%, #f59e0b); }
+.sp-dark.sp-hot { --bg: linear-gradient(160deg, #4a0d0d, #c2410c 60%, #f59e0b); }
+.sp-dark.sp-cloud { --bg: linear-gradient(160deg, #0f172a, #334155 60%, #64748b); }
+.sp-dark.sp-rain { --bg: linear-gradient(160deg, #04122e, #0e3a7a 60%, #0891b2); }
+.sp-dark.sp-storm { --bg: linear-gradient(160deg, #0b0620, #3b0f6b 60%, #be185d); }
+.sp-dark.sp-snow { --bg: linear-gradient(160deg, #0b1d3a, #3b6ea5 60%, #7fb2dd); }
+
+.sp-light { --tx: #14213d; --mu: #51607f; --bd: #14213d22; --chip: #14213d0d; --bg: linear-gradient(160deg, #f4f7ff, #e4ecff); }
+.sp-light.sp-sun { --bg: linear-gradient(160deg, #eaf4ff, #ffeccb); }
+.sp-light.sp-hot { --bg: linear-gradient(160deg, #fff1e6, #ffd9b8); }
+.sp-light.sp-cloud { --bg: linear-gradient(160deg, #f1f4f8, #dfe5ee); }
+.sp-light.sp-rain { --bg: linear-gradient(160deg, #eaf3fb, #cfe3f5); }
+.sp-light.sp-storm { --bg: linear-gradient(160deg, #efe9f7, #dccbee); }
+.sp-light.sp-snow { --bg: linear-gradient(160deg, #f3f9ff, #dcecfb); }
+
+.sp header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.sp h1 { margin: 0; font-size: 17px; font-weight: 700; }
+.sp header span { color: var(--mu); font-size: 12.5px; }
+.sp-now { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; }
+.sp-ico { font-size: 40px; line-height: 1; }
+.sp-temp { font-size: 44px; font-weight: 700; line-height: 1; }
+.sp-desc { min-width: 0; }
+.sp-desc small { display: block; color: var(--mu); margin-top: 2px; }
+.sp-days { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 10px 0 2px; padding: 0; }
+.sp-days li { background: var(--chip); border-radius: 12px; padding: 7px 2px; text-align: center; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sp-days small { color: var(--mu); font-size: 11.5px; }
+.sp-days span { font-size: 20px; }
+.sp-days em { color: var(--mu); font-style: normal; font-size: 12.5px; }
+.sp-msg { margin: 10px 0; color: var(--mu); }
+.sp footer { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; color: var(--mu); }
+.sp footer a:first-child { font-weight: 600; color: var(--tx); }
+
+.sp-alert { display: block; position: relative; margin: -2px 0 10px; padding: 8px 40px 8px 10px; border-radius: 12px; color: #fff !important; }
+.sp-alert.sp-warn { background: #d97706; }
+.sp-alert.sp-ext { background: #b91c1c; }
+.sp-alert b { display: block; font-size: 13px; }
+.sp-alert small { display: block; opacity: .92; font-size: 11.5px; }
+.sp-alert em { position: absolute; right: 10px; top: 8px; font-style: normal; background: #ffffff33; border-radius: 999px; padding: 1px 8px; font-size: 12px; }

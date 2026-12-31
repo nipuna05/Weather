@@ -1,3 +1,4 @@
+import { store } from '../lib/store'
 import { useSyncExternalStore } from 'react'
 import en from './en'
 import si from './si'
@@ -33,9 +34,9 @@ export const refresh = () => { ver++; subs.forEach((f) => f()) }
 export async function setLang(l) {
   if (!known(l)) return
   if (!D[l]) { try { D[l] = (await LAZY[l]()).default } catch { return } }
-  lang = l; localStorage.setItem('lang', l); apply(l); refresh()
+  lang = l; store.set('lang', l); apply(l); refresh()
 }
-setLang(localStorage.getItem('lang') || guess())
+setLang(store.get('lang') || guess())
 export const useLang = () => { useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => ver); return lang }
 export const getLang = () => lang
 
