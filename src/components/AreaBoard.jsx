@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { fmtWind, toWind, windLabel } from '../lib/units'
 import { fetchAreaWeather } from '../lib/api'
 import { wmo } from '../lib/codes'
 import { fmtNum, placeName, t, useLang } from '../i18n'
@@ -8,7 +9,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 const BOARDS = [
   { key: 'temperature_2m', title: 'tr.hot', unit: '°C', color: C.hot, sort: -1 },
   { key: 'temperature_2m', title: 'tr.cold', unit: '°C', color: C.cool, sort: 1 },
-  { key: 'wind_speed_10m', title: 'tr.wind', unit: ' km/h', color: C.teal, sort: -1 },
+  { key: 'wind_speed_10m', title: 'tr.wind', unit: ' km/h', wind: true, color: C.teal, sort: -1 },
   { key: 'precipitation', title: 'tr.rain', unit: ' mm', color: C.blue, sort: -1 },
 ]
 
@@ -53,7 +54,7 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
                   <td><b>{r.temperature_2m.toFixed(0)}°</b></td>
                   <td>{Math.round(r.hi)}° / {Math.round(r.lo)}°</td>
                   <td>{r.rainProb ?? 0}% · {fmtNum(r.rainSum ?? 0)} mm</td>
-                  <td>{Math.round(r.wind_speed_10m)} km/h</td>
+                  <td>{fmtWind(r.wind_speed_10m)}</td>
                 </tr>
               ))}
             </tbody>
@@ -63,7 +64,7 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
       {rows.length >= 4 && (
         <div className="grid2">
           {BOARDS.map((b) => {
-            const top = [...rows].filter((r) => r[b.key] != null).sort((x, y) => b.sort * (x[b.key] - y[b.key])).slice(0, 8).map((r) => ({ name: r.city, v: r[b.key], r }))
+            const top = [...rows].filter((r) => r[b.key] != null).sort((x, y) => b.sort * (x[b.key] - y[b.key])).slice(0, 8).map((r) => ({ name: r.city, v: b.wind ? +toWind(r[b.key]).toFixed(1) : r[b.key], r }))
             return (
               <section className="card" key={b.title}>
                 <h2>{t(b.title)}</h2>
@@ -72,7 +73,7 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
                     <CartesianGrid stroke={C.grid} horizontal={false} />
                     <XAxis type="number" {...ax} />
                     <YAxis type="category" dataKey="name" {...ax} width={100} />
-                    <Tooltip {...tip} formatter={(v) => `${v}${b.unit}`} cursor={{ fill: '#ffffff10' }} />
+                    <Tooltip {...tip} formatter={(v) => `${v}${b.wind ? ' ' + windLabel() : b.unit}`} cursor={{ fill: '#ffffff10' }} />
                     <Bar dataKey="v" fill={b.color} radius={[0, 6, 6, 0]} onClick={(d) => onPick(d.r)} cursor="pointer" />
                   </BarChart>
                 </ResponsiveContainer>

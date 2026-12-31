@@ -18,7 +18,7 @@ export default {
 "ov.wiki":"Wikipédia : {title}","ov.loading":"Chargement des détails…","ov.unavail":"Certains détails n'ont pas pu être chargés.","ov.noProvince":"Aucune information de province/état pour ce lieu.",
 "ov.m":"m",
 "cmp.title":"Les sources sont-elles d'accord ?",
-"cmp.intro":"Le même lieu, interrogé auprès de {n} modèles/fournisseurs de prévisions indépendants. Les valeurs sont marquées « divergent » quand les sources s'écartent d'au moins {t} °C, {p} mm de pluie ou {w} km/h de vent. Les valeurs quotidiennes sont calculées de la même façon à partir des données horaires de chaque source.",
+"cmp.intro":"Le même lieu, interrogé auprès de {n} modèles/fournisseurs de prévisions indépendants. Les valeurs sont marquées « divergent » quand les sources s'écartent d'au moins {t} °C, {p} mm de pluie ou {w} de vent. Les valeurs quotidiennes sont calculées de la même façon à partir des données horaires de chaque source.",
 "cmp.allok":"✅ Toutes les sources sont actuellement dans la marge de tolérance les unes des autres.",
 "cmp.measure":"Mesure","cmp.middle":"Médiane","cmp.spread":"Écart","cmp.differ":"divergent","cmp.agree":"concordent",
 "cmp.chart":"Température des 72 prochaines heures, par source",
@@ -366,7 +366,7 @@ export default {
 "near.lvl.gust.extreme":"Rafales de force tempête",
 "near.text.fog":"La visibilité prévue tombe à environ {v} m, {from} à {to}.",
 "near.text.rain":"Environ {v} mm de pluie sont prévus dans les 24 heures, à partir de {from}.",
-"near.text.gust":"Des rafales allant jusqu'à {v} km/h sont prévues vers {from}.",
+"near.text.gust":"Des rafales allant jusqu'à {v} sont prévues vers {from}.",
 "near.est":"Estimé à partir de modèles météo, pas une alerte d'agence.",
 "near.tip.fog":"Si vous devez conduire : ralentissez, utilisez les feux de croisement et gardez une grande distance de sécurité. Consultez les informations routières et aériennes.",
 "near.tip.rain":"Évitez les routes en contrebas et les berges. Consultez les avis d'inondation et de glissement de terrain.",
@@ -555,4 +555,5 @@ export default {
 "geo.Antarctic Research":"Recherche antarctique",
 "hero.feelsNote":"« Ressenti » est calculé à partir de la température, de l’humidité et du vent (Open-Meteo). D’autres services, comme le Met Office britannique, utilisent leur propre formule : leur valeur peut différer de quelques degrés.",
 "hero.feelsWhy":"Que signifie « ressenti » ?",
+"units.wind":"Unité de vitesse du vent",
 }

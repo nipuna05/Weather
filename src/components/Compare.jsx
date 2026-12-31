@@ -1,4 +1,5 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ax, tip, C } from './Charts'
+import { fmtWind } from '../lib/units'
 import { THRESHOLDS, srcLabel } from '../lib/analysis'
 import { t, useLang } from '../i18n'
 
@@ -13,7 +14,7 @@ export default function Compare({ comparison, sources, main, nowIdx }) {
     <>
       <section className="card">
         <h2>{t('cmp.title')}</h2>
-        <p className="muted">{t('cmp.intro', { n: sources.length, t: THRESHOLDS.temp, p: THRESHOLDS.precip, w: THRESHOLDS.wind })}</p>
+        <p className="muted">{t('cmp.intro', { n: sources.length, t: THRESHOLDS.temp, p: THRESHOLDS.precip, w: fmtWind(THRESHOLDS.wind) })}</p>
         {claims.length === 0 ? <div className="ok">{t('cmp.allok')}</div> : <ul className="claims">{claims.map((c, i) => <li key={i}>⚠️ {c.text}</li>)}</ul>}
       </section>
       <section className="card scroll">

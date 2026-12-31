@@ -1,4 +1,5 @@
 import { MODELS, METNO } from './api'
+import { fmtWind } from './units'
 import { t } from '../i18n'
 
 const hourKeyFromUtcMs = (ms) => new Date(ms).toISOString().slice(0, 13)
@@ -66,7 +67,7 @@ export function dailyOf(src, main, dayOffset) {
 
 export const srcLabel = (s) => (s.id === 'best' ? t('src.best') : s.label)
 export const THRESHOLDS = { temp: 3, wind: 15, precip: 5 } // spread beyond this = sources disagree
-const fmt = (v, u, d = 0) => (v == null ? '–' : `${v.toFixed(d)}${u}`)
+const fmt = (v, u, d = 0) => (v == null ? '–' : u === ' km/h' ? fmtWind(v, d) : `${v.toFixed(d)}${u}`) // wind values are km/h inside; shown in the chosen unit
 
 export function buildComparison(main, sources) {
   const n = nowIndex(main)

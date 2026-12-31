@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { fmtWind, numWind } from './lib/units'
 import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
@@ -214,7 +215,7 @@ export default function App() {
               {(() => { const c = fogClass(vis, cur.relative_humidity_2m, cur.weather_code); return c && <div className="fogtag">🌫️ {t('fog.' + c.id)} · {t('map.vis', { v: c.km.toFixed(1) })}</div> })()}
             </div>
             <div className="stats">
-              <div><small>{t('hero.wind')}</small><b>{Math.round(cur.wind_speed_10m)} km/h</b><em>{t('hero.gusts')} {Math.round(cur.wind_gusts_10m)}</em></div>
+              <div><small>{t('hero.wind')}</small><b>{fmtWind(cur.wind_speed_10m)}</b><em>{t('hero.gusts')} {numWind(cur.wind_gusts_10m)}</em></div>
               <div><small>{t('hero.hum')}</small><b>{cur.relative_humidity_2m}%</b></div>
               <div><small>{t('hero.press')}</small><b>{Math.round(cur.pressure_msl)} hPa</b></div>
               <div><small>{t('hero.cloud')}</small><b>{cur.cloud_cover}%</b></div>

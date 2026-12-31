@@ -18,7 +18,7 @@ export default {
 "ov.wiki":"Wikipedia: {title}","ov.loading":"Memuat detail…","ov.unavail":"Beberapa detail tidak dapat dimuat.","ov.noProvince":"Tidak ada informasi provinsi/negara bagian untuk tempat ini.",
 "ov.m":"m",
 "cmp.title":"Apakah sumber-sumber sepakat?",
-"cmp.intro":"Lokasi yang sama, ditanyakan ke {n} model/penyedia prakiraan yang independen. Nilai ditandai \"berbeda\" bila sumber terpaut ≥ {t}°C, ≥ {p} mm hujan, atau ≥ {w} km/h angin. Nilai harian dihitung dengan cara yang sama dari data per jam tiap sumber.",
+"cmp.intro":"Lokasi yang sama, ditanyakan ke {n} model/penyedia prakiraan yang independen. Nilai ditandai \"berbeda\" bila sumber terpaut ≥ {t}°C, ≥ {p} mm hujan, atau ≥ {w} angin. Nilai harian dihitung dengan cara yang sama dari data per jam tiap sumber.",
 "cmp.allok":"✅ Semua sumber saat ini berada dalam batas toleransi satu sama lain.",
 "cmp.measure":"Ukuran","cmp.middle":"Tengah","cmp.spread":"Selisih","cmp.differ":"berbeda","cmp.agree":"sepakat",
 "cmp.chart":"Suhu 72 jam ke depan, per sumber",
@@ -366,7 +366,7 @@ export default {
 "near.lvl.gust.extreme":"Embusan sekuat badai",
 "near.text.fog":"Jarak pandang diperkirakan turun menjadi sekitar {v} m, {from} hingga {to}.",
 "near.text.rain":"Sekitar {v} mm hujan diperkirakan dalam 24 jam, mulai {from}.",
-"near.text.gust":"Embusan hingga {v} km/h diperkirakan sekitar {from}.",
+"near.text.gust":"Embusan hingga {v} diperkirakan sekitar {from}.",
 "near.est":"Diperkirakan dari model cuaca, bukan peringatan lembaga.",
 "near.tip.fog":"Jika harus berkendara: pelankan laju, gunakan lampu dekat, dan jaga jarak yang jauh. Periksa kabar lalu lintas dan penerbangan.",
 "near.tip.rain":"Hindari jalan di dataran rendah dan tepi sungai. Lihat pemberitahuan banjir dan tanah longsor.",
@@ -555,4 +555,5 @@ export default {
 "geo.Antarctic Research":"Riset Antartika",
 "hero.feelsNote":"“Terasa seperti” dihitung dari suhu, kelembapan, dan angin (Open-Meteo). Layanan lain, seperti Met Office Inggris, memakai rumus sendiri sehingga angkanya bisa berbeda beberapa derajat.",
 "hero.feelsWhy":"Apa arti “terasa seperti”?",
+"units.wind":"Satuan kecepatan angin",
 }

@@ -76,7 +76,7 @@ export default {
 "ov.noProvince":"Não há informações de província/estado para este local.",
 "ov.m":"m",
 "cmp.title":"As fontes concordam?",
-"cmp.intro":"O mesmo local, consultado a {n} modelos/provedores de previsão independentes. Os valores são marcados como “divergem” quando as fontes se afastam ≥ {t}°C, ≥ {p} mm de chuva ou ≥ {w} km/h de vento. Os valores diários são calculados da mesma forma a partir dos dados horários de cada fonte.",
+"cmp.intro":"O mesmo local, consultado a {n} modelos/provedores de previsão independentes. Os valores são marcados como “divergem” quando as fontes se afastam ≥ {t}°C, ≥ {p} mm de chuva ou ≥ {w} de vento. Os valores diários são calculados da mesma forma a partir dos dados horários de cada fonte.",
 "cmp.allok":"✅ Neste momento, todas as fontes estão dentro da tolerância entre si.",
 "cmp.measure":"Medida",
 "cmp.middle":"Valor central",
@@ -503,7 +503,7 @@ export default {
 "near.lvl.gust.extreme":"Rajadas de tempestade",
 "near.text.fog":"A visibilidade deve cair para cerca de {v} m, de {from} a {to}.",
 "near.text.rain":"Há previsão de cerca de {v} mm de chuva em 24 horas, a partir de {from}.",
-"near.text.gust":"Há previsão de rajadas de até {v} km/h por volta de {from}.",
+"near.text.gust":"Há previsão de rajadas de até {v} por volta de {from}.",
 "near.est":"Estimado a partir de modelos meteorológicos, não é um alerta de órgão oficial.",
 "near.tip.fog":"Se precisar dirigir: reduza a velocidade, use farol baixo e mantenha uma distância grande. Confira a situação das estradas e dos voos.",
 "near.tip.rain":"Evite estradas em áreas baixas e margens de rios. Veja os avisos de inundação e deslizamentos.",
@@ -692,4 +692,5 @@ export default {
 "geo.Antarctic Research":"Pesquisa antártica",
 "hero.feelsNote":"«Sensação térmica» é calculada com temperatura, umidade e vento (Open-Meteo). Outros serviços, como o Met Office do Reino Unido, usam a própria fórmula, então o valor pode diferir alguns graus.",
 "hero.feelsWhy":"O que é «sensação térmica»?",
+"units.wind":"Unidade da velocidade do vento",
 }

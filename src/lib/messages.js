@@ -1,4 +1,5 @@
 import { ago, fmtDate, fmtTime, kindName, t } from '../i18n'
+import { fmtWind } from './units'
 import { districtOf } from '../data/lkdistricts'
 import { NBRO_SEVERITY, OFFICIAL_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
 const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
@@ -38,7 +39,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
     out.push({
       id: 'n' + a.id.replace(/-u$/, '') + (ok ? '' : 'u'), kind: 'forecast', near: true, hazardNear: true, unconfirmed: !ok, severity: ok ? sev : 'watch',
       title: `${NEAR_ICON[a.hazard]} ${ok ? '' : t('near.unconfirmed') + ' '}${head}`,
-      text: [first, t('near.text.' + a.hazard, { v: a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
+      text: [first, t('near.text.' + a.hazard, { v: a.hazard === 'gust' ? fmtWind(a.val) : a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
       extra: [obs.status === 'seen' ? '' : first === obsLine ? modelLine : obsLine, t('near.tip.' + a.hazard)].filter(Boolean).join(' '), // seen at an airport: that settles it, the model count is not repeated
       source: t('near.source'), where: a.places.map((p) => p.name).join(', '), d: a.d, when: a.from,
     })

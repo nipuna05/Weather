@@ -1,4 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { toWind, windLabel } from '../lib/units'
 import { wmo } from '../lib/codes'
 import { fmtDate, locale, t } from '../i18n'
 
@@ -52,16 +53,17 @@ export function RainChart({ rows, nowT }) {
   )
 }
 
-export function WindChart({ rows, nowT }) {
+export function WindChart({ rows: kmhRows, nowT }) {
+  const rows = kmhRows.map((r) => ({ ...r, wind: r.wind == null ? null : +toWind(r.wind).toFixed(1) }))
   return (
     <ResponsiveContainer width="100%" height={220}>
       <AreaChart data={rows}>
         <defs><linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.teal} stopOpacity=".6" /><stop offset="100%" stopColor={C.teal} stopOpacity="0" /></linearGradient></defs>
         <CartesianGrid stroke={C.grid} vertical={false} />
         <XAxis dataKey="t" {...ax} tickFormatter={hh} interval={Math.max(0, Math.floor(rows.length / 8))} />
-        <YAxis {...ax} unit=" km/h" width={64} />
+        <YAxis {...ax} unit={` ${windLabel()}`} width={64} />
         <Tooltip {...tip} labelFormatter={hlabel} />
-        <Area type="monotone" dataKey="wind" name={t('ch.windkmh')} stroke={C.teal} fill="url(#gW)" strokeWidth={2} />
+        <Area type="monotone" dataKey="wind" name={`${t('ch.wind')} (${windLabel()})`} stroke={C.teal} fill="url(#gW)" strokeWidth={2} />
         {nowT && <ReferenceLine x={nowT} stroke="#fff" strokeDasharray="3 3" />}
       </AreaChart>
     </ResponsiveContainer>

@@ -76,7 +76,7 @@ export default {
 "ov.noProvince":"No hay información de provincia/estado para este lugar.",
 "ov.m":"m",
 "cmp.title":"¿Coinciden las fuentes?",
-"cmp.intro":"El mismo lugar, consultado a {n} modelos/proveedores de pronóstico independientes. Los valores se marcan como «difieren» cuando las fuentes se separan ≥ {t}°C, ≥ {p} mm de lluvia o ≥ {w} km/h de viento. Los valores diarios se calculan igual a partir de los datos por hora de cada fuente.",
+"cmp.intro":"El mismo lugar, consultado a {n} modelos/proveedores de pronóstico independientes. Los valores se marcan como «difieren» cuando las fuentes se separan ≥ {t}°C, ≥ {p} mm de lluvia o ≥ {w} de viento. Los valores diarios se calculan igual a partir de los datos por hora de cada fuente.",
 "cmp.allok":"✅ Ahora mismo todas las fuentes están dentro de la tolerancia entre sí.",
 "cmp.measure":"Medida",
 "cmp.middle":"Valor central",
@@ -503,7 +503,7 @@ export default {
 "near.lvl.gust.extreme":"Ráfagas de tormenta",
 "near.text.fog":"Se pronostica que la visibilidad baje a unos {v} m, de {from} a {to}.",
 "near.text.rain":"Se pronostican unos {v} mm de lluvia en 24 horas, desde {from}.",
-"near.text.gust":"Se pronostican ráfagas de hasta {v} km/h alrededor de {from}.",
+"near.text.gust":"Se pronostican ráfagas de hasta {v} alrededor de {from}.",
 "near.est":"Estimado a partir de modelos meteorológicos, no es un aviso de un organismo.",
 "near.tip.fog":"Si debes conducir: reduce la velocidad, usa luces bajas y deja una distancia larga. Consulta el estado de carreteras y vuelos.",
 "near.tip.rain":"Evita caminos de zonas bajas y orillas de ríos. Consulta los avisos de inundaciones y deslizamientos.",
@@ -692,4 +692,5 @@ export default {
 "geo.Antarctic Research":"Investigación antártica",
 "hero.feelsNote":"«Sensación térmica» se calcula con la temperatura, la humedad y el viento (Open-Meteo). Otros servicios, como el Met Office del Reino Unido, usan su propia fórmula, así que su cifra puede diferir unos grados.",
 "hero.feelsWhy":"¿Qué es la «sensación térmica»?",
+"units.wind":"Unidad de velocidad del viento",
 }

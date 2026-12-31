@@ -18,7 +18,7 @@ export default {
 "ov.wiki":"维基百科：{title}","ov.loading":"正在加载详情…","ov.unavail":"部分详情无法加载。","ov.noProvince":"暂无此地的省/州信息。",
 "ov.m":"m",
 "cmp.title":"各数据源一致吗？",
-"cmp.intro":"同一地点，询问了{n}个独立的预报模型/提供方。当各数据源相差 ≥ {t}°C、降雨 ≥ {p} mm 或风速 ≥ {w} km/h 时，会标为“分歧”。每日数值均由各数据源的逐小时数据以同样方式计算得出。",
+"cmp.intro":"同一地点，询问了{n}个独立的预报模型/提供方。当各数据源相差 ≥ {t}°C、降雨 ≥ {p} mm 或风速 ≥ {w} 时，会标为“分歧”。每日数值均由各数据源的逐小时数据以同样方式计算得出。",
 "cmp.allok":"✅ 目前所有数据源之间的差异都在容差范围内。",
 "cmp.measure":"项目","cmp.middle":"中间值","cmp.spread":"差幅","cmp.differ":"分歧","cmp.agree":"一致",
 "cmp.chart":"未来72小时气温（按数据源）",
@@ -366,7 +366,7 @@ export default {
 "near.lvl.gust.extreme":"暴风级阵风",
 "near.text.fog":"预报能见度将降至约 {v} m，{from}至{to}。",
 "near.text.rain":"预报24小时内降雨约 {v} mm，从{from}开始。",
-"near.text.gust":"预报{from}前后阵风可达 {v} km/h。",
+"near.text.gust":"预报{from}前后阵风可达 {v}。",
 "near.est":"根据天气模型估算，不是机构预警。",
 "near.tip.fog":"如必须驾车：请减速、开近光灯并保持较大车距。请查看道路和航班信息。",
 "near.tip.rain":"避开低洼道路和河岸。请查看洪水和滑坡通知。",
@@ -555,4 +555,5 @@ export default {
 "geo.Antarctic Research":"南极科考",
 "hero.feelsNote":"“体感温度”由气温、湿度和风速计算得出（Open-Meteo）。英国气象局等其他服务使用各自的公式，数值可能相差几度。",
 "hero.feelsWhy":"“体感温度”是什么意思？",
+"units.wind":"风速单位",
 }

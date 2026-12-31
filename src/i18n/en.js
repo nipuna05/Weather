@@ -18,7 +18,7 @@ export default {
 'ov.wiki':'Wikipedia: {title}','ov.loading':'Loading details…','ov.unavail':'Some details could not be loaded.','ov.noProvince':'No province/state information for this place.',
 'ov.m':'m',
 'cmp.title':'Do the sources agree?',
-'cmp.intro':'The same location, asked of {n} independent forecast models/providers. Values are flagged "differ" when sources are apart by ≥ {t}°C, ≥ {p} mm rain or ≥ {w} km/h wind. Daily values are computed the same way from each source\'s hourly data.',
+'cmp.intro':'The same location, asked of {n} independent forecast models/providers. Values are flagged "differ" when sources are apart by ≥ {t}°C, ≥ {p} mm rain or ≥ {w} wind. Daily values are computed the same way from each source\'s hourly data.',
 'cmp.allok':'✅ All sources are within tolerance of each other right now.',
 'cmp.measure':'Measure','cmp.middle':'Middle','cmp.spread':'Spread','cmp.differ':'differ','cmp.agree':'agree',
 'cmp.chart':'Next 72 h temperature, by source',
@@ -366,7 +366,7 @@ export default {
 "near.lvl.gust.extreme":"Storm-force gusts",
 "near.text.fog":"Forecast visibility falls to about {v} m, {from} to {to}.",
 "near.text.rain":"About {v} mm of rain is forecast within 24 hours, from {from}.",
-"near.text.gust":"Gusts of up to {v} km/h are forecast around {from}.",
+"near.text.gust":"Gusts of up to {v} are forecast around {from}.",
 "near.est":"Estimated from weather models, not an agency warning.",
 "near.tip.fog":"If you must drive: slow down, use low-beam lights and leave a long gap. Check road and flight updates.",
 "near.tip.rain":"Avoid low-lying roads and river banks. See the flood and landslide notices.",
@@ -530,4 +530,5 @@ export default {
 "dir.NNW":"NNW",
 "hero.feelsNote":"“Feels like” is calculated from temperature, humidity and wind (Open-Meteo apparent temperature). Other services, such as the UK Met Office, use their own formula, so their number can differ by a few degrees.",
 "hero.feelsWhy":"What does “feels like” mean?",
+"units.wind":"Wind speed unit",
 }
