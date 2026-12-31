@@ -1,4 +1,5 @@
 import { t, useLang, fmtDate } from '../i18n'
+import { fmtDTemp } from '../lib/units'
 
 const DOT = { high: '#22c55e', medium: '#f59e0b', low: '#ef4444' }
 // One chip per day (days 1-7 compare independent models); wording is derived from the actual model disagreement.
@@ -8,7 +9,7 @@ export default function Confidence({ days }) {
   if (!known.length) return null
   const firstLow = known.find((d) => d.level === 'low'), firstMed = known.find((d) => d.level !== 'high')
   const day = (d) => fmtDate(d.date, { weekday: 'long' })
-  const why = (d) => d.reason && t('conf.r.' + d.reason.k, { sp: d.reason.sp?.toFixed(1) })
+  const why = (d) => d.reason && t('conf.r.' + d.reason.k, { sp: d.reason.sp == null ? '' : fmtDTemp(d.reason.sp) })
   const summary = !firstMed ? t('conf.allHigh', { n: known.length })
     : firstMed === known[0] ? t('conf.startsLow', { day: day(firstMed), why: why(firstMed) })
     : t('conf.until', { day: day(known[known.indexOf(firstMed) - 1]), next: day(firstLow ?? firstMed), why: why(firstLow ?? firstMed) })

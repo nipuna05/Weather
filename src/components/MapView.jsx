@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { fmtDateTime, fmtTime, t, useLang } from '../i18n'
 import { fetchAreaWeather } from '../lib/api'
+import { fmtTemp, fmtWind, getTemp, getWind, toTemp } from '../lib/units'
 import { aqiClass, fetchEvents, fetchFogGrid, fetchHazeGrid, fetchQuakeFeatures, fetchRadar, fetchWarningAreas, fogClass, gridPoints, radarUrl, utcHourIndex } from '../lib/mapdata'
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -124,10 +125,10 @@ export default function MapView({ loc, bounds, cities, focus, tick }) {
       if (off || !map.current) return
       setRows(r)
       const g = groups.current.cities; g.clearLayers()
-      for (const c of r) L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'temp-pin', html: `<span>${Math.round(c.temperature_2m)}°</span>`, iconSize: [38, 22], iconAnchor: [19, 11] }) }).bindPopup(`<b>${esc(c.city)}</b><br>${Math.round(c.temperature_2m)}°C · ${Math.round(c.wind_speed_10m)} km/h`).addTo(g)
+      for (const c of r) L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'temp-pin', html: `<span>${Math.round(toTemp(c.temperature_2m))}°</span>`, iconSize: [38, 22], iconAnchor: [19, 11] }) }).bindPopup(`<b>${esc(c.city)}</b><br>${fmtTemp(c.temperature_2m)} · ${fmtWind(c.wind_speed_10m)}`).addTo(g)
     }).catch(() => {})
     return () => { off = true }
-  }, [cityKey, tick]) // eslint-disable-line
+  }, [cityKey, tick, getTemp(), getWind()]) // eslint-disable-line
 
   const foggyCities = rows.map((r) => ({ r, c: fogClass(r.vis, r.relative_humidity_2m, r.weather_code) })).filter((x) => x.c)
   const hourDate = midnight + idx * 3600000

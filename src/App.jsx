@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fmtWind, numWind } from './lib/units'
+import { fmtTemp, fmtWind, getTemp, getWind, numWind, toTemp } from './lib/units'
 import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
@@ -106,8 +106,8 @@ export default function App() {
     if (m) return setShare({ title: `SkyPulse · ${label}`, text: `${m.title}${m.text ? ' – ' + m.text.slice(0, 140) : ''} (${label})`, url })
     if (isCity && data) {
       const c = data.main.current, w = wmo(c.weather_code), dr = dailyRows(data.main, 4)
-      const text = `${loc.city}: ${Math.round(c.temperature_2m)}°C, ${w[1]} · ${t('share.live')}`
-      return setShare({ title: `SkyPulse · ${loc.city}`, text, url, card: { city: loc.city, sub: [loc.state, loc.country].filter(Boolean).join(', ') || '📍', temp: Math.round(c.temperature_2m) + '°', icon: w[0], desc: w[1], days: dr.map((r) => ({ d: new Date(r.t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), icon: wmo(r.code)[0], hi: Math.round(r.hi) + '°', lo: Math.round(r.lo) + '°' })), note: t('share.cardNote'), footer: 'SkyPulse' } })
+      const text = `${loc.city}: ${fmtTemp(c.temperature_2m)}, ${w[1]} · ${t('share.live')}`
+      return setShare({ title: `SkyPulse · ${loc.city}`, text, url, card: { city: loc.city, sub: [loc.state, loc.country].filter(Boolean).join(', ') || '📍', temp: Math.round(toTemp(c.temperature_2m)) + '°', icon: w[0], desc: w[1], days: dr.map((r) => ({ d: new Date(r.t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), icon: wmo(r.code)[0], hi: Math.round(toTemp(r.hi)) + '°', lo: Math.round(toTemp(r.lo)) + '°' })), note: t('share.cardNote'), footer: 'SkyPulse' } })
     }
     setShare({ title: `SkyPulse · ${label}`, text: `${label} · ${t('share.liveArea')}`, url })
   }
@@ -165,9 +165,9 @@ export default function App() {
     if (!data) return null
     const sources = buildSources(data.main, data.models, data.metno)
     return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), confidence: buildConfidence(data.main, sources), n: nowIndex(data.main) }
-  }, [data, lang])
+  }, [data, lang, getTemp(), getWind()]) // units change the wording of the claims and alert details
 
-  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, stations: feeds?.stations, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang]) // eslint-disable-line
+  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, stations: feeds?.stations, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang, getTemp(), getWind()]) // eslint-disable-line
   const urgentLocal = useMemo(() => important(messages), [messages])
   const localUrgent = useMemo(() => messages.filter((m) => m.hazardNear && !m.unconfirmed && (m.severity === 'warning' || m.severity === 'extreme')), [messages])
 
@@ -210,8 +210,8 @@ export default function App() {
             <div>
               <div className="path">{pathText || [loc.state, loc.country].filter(Boolean).join(' › ')}</div>
               <h2>{loc.city}</h2>
-              <div className="big">{wmo(cur.weather_code)[0]} {Math.round(cur.temperature_2m)}°C</div>
-              <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(cur.apparent_temperature)}° <details className="feelnote"><summary aria-label={t('hero.feelsWhy')}>ⓘ</summary><p className="muted small">{t('hero.feelsNote')}</p></details></div>
+              <div className="big">{wmo(cur.weather_code)[0]} {fmtTemp(cur.temperature_2m)}</div>
+              <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(toTemp(cur.apparent_temperature))}° <details className="feelnote"><summary aria-label={t('hero.feelsWhy')}>ⓘ</summary><p className="muted small">{t('hero.feelsNote')}</p></details></div>
               {(() => { const c = fogClass(vis, cur.relative_humidity_2m, cur.weather_code); return c && <div className="fogtag">🌫️ {t('fog.' + c.id)} · {t('map.vis', { v: c.km.toFixed(1) })}</div> })()}
             </div>
             <div className="stats">

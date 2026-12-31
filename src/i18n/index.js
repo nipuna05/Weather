@@ -27,14 +27,16 @@ const apply = (l) => { const d = LANGS.find((x) => x.id === l); document.documen
 let lang = 'en'
 apply(lang)
 const subs = new Set()
+let ver = 0 // bumps on every language OR unit change, so React redraws even when the language itself did not change
+export const refresh = () => { ver++; subs.forEach((f) => f()) }
 // Loads the dictionary first when needed, so the screen never shows a half-switched language; an unknown or failed load keeps the current language.
 export async function setLang(l) {
   if (!known(l)) return
   if (!D[l]) { try { D[l] = (await LAZY[l]()).default } catch { return } }
-  lang = l; localStorage.setItem('lang', l); apply(l); subs.forEach((f) => f())
+  lang = l; localStorage.setItem('lang', l); apply(l); refresh()
 }
 setLang(localStorage.getItem('lang') || guess())
-export const useLang = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => lang)
+export const useLang = () => { useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => ver); return lang }
 export const getLang = () => lang
 
 export const t = (key, vars) => {

@@ -1,5 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { toWind, windLabel } from '../lib/units'
+import { tempLabel, toTemp, toWind, windLabel } from '../lib/units'
 import { wmo } from '../lib/codes'
 import { fmtDate, locale, t } from '../i18n'
 
@@ -16,7 +16,8 @@ export function hourlyRows(main, from, count) {
     wind: h.wind_speed_10m[i], hum: h.relative_humidity_2m[i], press: h.pressure_msl[i], uv: h.uv_index[i] } })
 }
 
-export function TempChart({ rows, nowT }) {
+export function TempChart({ rows: cRows, nowT }) {
+  const rows = cRows.map((r) => ({ ...r, temp: r.temp == null ? null : +toTemp(r.temp).toFixed(1), feels: r.feels == null ? null : +toTemp(r.feels).toFixed(1) }))
   const tick = rows.length > 48 ? 12 : 3
   return (
     <ResponsiveContainer width="100%" height={260}>
@@ -27,7 +28,7 @@ export function TempChart({ rows, nowT }) {
         <CartesianGrid stroke={C.grid} vertical={false} />
         <XAxis dataKey="t" {...ax} tickFormatter={(t) => (rows.length > 48 ? dd(t.slice(0, 10)) : hh(t))} interval={tick - 1} />
         <YAxis {...ax} unit="°" width={40} domain={['auto', 'auto']} />
-        <Tooltip {...tip} labelFormatter={hlabel} formatter={(v, n) => [`${v}°C`, n]} />
+        <Tooltip {...tip} labelFormatter={hlabel} formatter={(v, n) => [`${v}${tempLabel()}`, n]} />
         <Area type="monotone" dataKey="temp" name={t('ch.temp')} stroke={C.hot} fill="url(#gT)" strokeWidth={2.5} />
         <Line type="monotone" dataKey="feels" name={t('ch.feels')} stroke={C.violet} strokeDasharray="4 3" dot={false} strokeWidth={2} />
         {nowT && <ReferenceLine x={nowT} stroke="#fff" strokeDasharray="3 3" label={{ value: t('ch.now'), fill: '#fff', fontSize: 11, position: 'top' }} />}
@@ -94,7 +95,8 @@ export function dailyRows(main, days) {
     wind: d.wind_speed_10m_max[i], uv: d.uv_index_max[i], code: d.weather_code[i] } })
 }
 
-export function DailyChart({ rows }) {
+export function DailyChart({ rows: cRows }) {
+  const rows = cRows.map((r) => ({ ...r, hi: r.hi == null ? null : +toTemp(r.hi).toFixed(1), lo: r.lo == null ? null : +toTemp(r.lo).toFixed(1) }))
   return (
     <ResponsiveContainer width="100%" height={280}>
       <ComposedChart data={rows}>
@@ -105,8 +107,8 @@ export function DailyChart({ rows }) {
         <Tooltip {...tip} labelFormatter={(x) => fmtDate(x + 'T12:00', { dateStyle: 'full' })} />
         <Legend />
         <Bar yAxisId="r" dataKey="rain" name={t('ch.rainmm')} fill={C.cool} fillOpacity={0.55} radius={[4, 4, 0, 0]} />
-        <Line yAxisId="t" dataKey="hi" name={t('ch.high')} stroke={C.hot} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
-        <Line yAxisId="t" dataKey="lo" name={t('ch.low')} stroke={C.violet} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
+        <Line yAxisId="t" dataKey="hi" name={`${t('ch.high')} ${tempLabel()}`} stroke={C.hot} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
+        <Line yAxisId="t" dataKey="lo" name={`${t('ch.low')} ${tempLabel()}`} stroke={C.violet} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
       </ComposedChart>
     </ResponsiveContainer>
   )
@@ -118,7 +120,7 @@ export function DayStrip({ rows }) {
       {rows.slice(0, 10).map((r) => (
         <div key={r.t} className="day">
           <small>{dd(r.t)}</small><span className="ico">{wmo(r.code)[0]}</span>
-          <b>{Math.round(r.hi)}°</b><em>{Math.round(r.lo)}°</em>
+          <b>{Math.round(toTemp(r.hi))}°</b><em>{Math.round(toTemp(r.lo))}°</em>
           <small className="rn">💧{r.prob ?? 0}%</small>
         </div>
       ))}

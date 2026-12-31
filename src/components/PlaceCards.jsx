@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { countryName, fmtNum, fmtTime, getLang, placeName, t, useLang } from '../i18n'
 import { placeInfo } from '../lib/info'
+import { toTemp } from '../lib/units'
 
 const Fact = ({ k, v }) => (v == null || v === '' ? null : <div className="fact"><small>{k}</small><b>{v}</b></div>)
 
@@ -58,7 +59,7 @@ export function CityFacts({ loc, main }) {
         <Fact k={t('ov.elevation')} v={`${Math.round(main.elevation)} ${t('ov.m')}`} />
         <Fact k={t('ov.sunrise')} v={`🌅 ${hhmm(day.sunrise[1])}`} />
         <Fact k={t('ov.sunset')} v={`🌇 ${hhmm(day.sunset[1])}`} />
-        <Fact k={t('ov.todayRange')} v={`${Math.round(day.temperature_2m_max[1])}° / ${Math.round(day.temperature_2m_min[1])}°`} />
+        <Fact k={t('ov.todayRange')} v={`${Math.round(toTemp(day.temperature_2m_max[1]))}° / ${Math.round(toTemp(day.temperature_2m_min[1]))}°`} />
         <Fact k={t('ov.rainChance')} v={`${day.precipitation_probability_max[1] ?? 0}%`} />
       </div>
     </section>

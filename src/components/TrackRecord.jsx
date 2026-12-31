@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtDate, t, useLang } from '../i18n'
 import { fetchTrack } from '../lib/outlook'
+import { fmtDTemp } from '../lib/units'
 
 const dd = (s) => fmtDate(s + 'T12:00', { day: 'numeric', month: 'short' })
 
@@ -15,10 +16,10 @@ export default function TrackRecord({ lat, lon }) {
     <section className="card track">
       <h2>🎯 {t('trk.title')}</h2>
       <div className="stat-row">
-        <div className="stat"><small>{t('trk.tempLabel')}</small><b>±{r.maeTemp.toFixed(1)} °C</b><em>{t('trk.within2', { w: r.within2 })}</em></div>
+        <div className="stat"><small>{t('trk.tempLabel')}</small><b>±{fmtDTemp(r.maeTemp)}</b><em>{t('trk.within2', { w: r.within2, two: fmtDTemp(2) })}</em></div>
         <div className="stat"><small>{t('trk.rainLabel')}</small><b>{r.rainRight}%</b><em>{t('trk.rainRight')}</em></div>
       </div>
-      <p>{t('trk.temp', { mae: r.maeTemp.toFixed(1), w: r.within2 })}{Math.abs(r.bias) >= 0.5 && <> {t(r.bias > 0 ? 'trk.warm' : 'trk.cool', { b: Math.abs(r.bias).toFixed(1) })}</>}</p>
+      <p>{t('trk.temp', { mae: fmtDTemp(r.maeTemp), w: r.within2, two: fmtDTemp(2) })}{Math.abs(r.bias) >= 0.5 && <> {t(r.bias > 0 ? 'trk.warm' : 'trk.cool', { b: fmtDTemp(Math.abs(r.bias)) })}</>}</p>
       <p>{r.rainDays > 0 ? t('trk.rain', { caught: r.rainCaught, days: r.rainDays, fa: r.falseAlarms }) : t('trk.rainNone', { fa: r.falseAlarms })}</p>
       <small className="muted">{t('trk.note', { n: r.n, from: dd(r.from), to: dd(r.to) })}</small>
     </section>

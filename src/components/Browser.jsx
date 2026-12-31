@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { WIND, getWind, setWind } from '../lib/units'
+import { TEMP, WIND, getTemp, getWind, setTemp, setWind } from '../lib/units'
 import { CITIES } from '../data/cities'
 import { searchPlaces } from '../lib/api'
 import { LEVELS, citiesIn } from '../lib/places'
@@ -39,6 +39,7 @@ export default function Browser({ path, current, onPath, onCity, onLocate }) {
         </form>
         <button className="chip" onClick={locate}>{t('ar.useLoc')}</button>
         <select className="langsel" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
+        <select className="langsel unitsel" value={getTemp()} onChange={(e) => setTemp(e.target.value)} aria-label={t('units.temp')}>{Object.entries(TEMP).map(([id, u]) => <option key={id} value={id}>{u.label}</option>)}</select>
         <select className="langsel unitsel" value={getWind()} onChange={(e) => setWind(e.target.value)} aria-label={t('units.wind')}>{Object.entries(WIND).map(([id, u]) => <option key={id} value={id}>{u.label}</option>)}</select>
       </div>
       {geoErr && <div className="banner">{t('ar.locFail')}</div>}

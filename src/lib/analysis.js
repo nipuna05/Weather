@@ -1,5 +1,5 @@
 import { MODELS, METNO } from './api'
-import { fmtWind } from './units'
+import { fmtDTemp, fmtTemp, fmtWind } from './units'
 import { t } from '../i18n'
 
 const hourKeyFromUtcMs = (ms) => new Date(ms).toISOString().slice(0, 13)
@@ -67,7 +67,8 @@ export function dailyOf(src, main, dayOffset) {
 
 export const srcLabel = (s) => (s.id === 'best' ? t('src.best') : s.label)
 export const THRESHOLDS = { temp: 3, wind: 15, precip: 5 } // spread beyond this = sources disagree
-const fmt = (v, u, d = 0) => (v == null ? '–' : u === ' km/h' ? fmtWind(v, d) : `${v.toFixed(d)}${u}`) // wind values are km/h inside; shown in the chosen unit
+// wind is km/h and temperature °C inside; shown in the chosen units. delta = a difference (spread), which converts without the +32
+const fmt = (v, u, d = 0, delta = false) => (v == null ? '–' : u === ' km/h' ? fmtWind(v, d) : u === '°C' ? (delta ? fmtDTemp(v, d) : fmtTemp(v, d)) : `${v.toFixed(d)}${u}`)
 
 export function buildComparison(main, sources) {
   const n = nowIndex(main)
@@ -90,7 +91,7 @@ export function buildComparison(main, sources) {
   const claims = rows.filter((r) => r.disagree).map((r) => {
     const ordered = r.cells.filter((c) => c.v != null).sort((a, b) => b.v - a.v)
     const hi = ordered[0], lo = ordered[ordered.length - 1]
-    return { row: r, text: t('cmp.claim', { row: r.label, hi: srcLabel(hi.src), hv: fmt(hi.v, r.unit, r.digits), lo: srcLabel(lo.src), lv: fmt(lo.v, r.unit, r.digits), sp: fmt(r.spread, r.unit, r.digits), med: fmt(r.median, r.unit, r.digits) }) }
+    return { row: r, text: t('cmp.claim', { row: r.label, hi: srcLabel(hi.src), hv: fmt(hi.v, r.unit, r.digits), lo: srcLabel(lo.src), lv: fmt(lo.v, r.unit, r.digits), sp: fmt(r.spread, r.unit, r.digits, true), med: fmt(r.median, r.unit, r.digits) }) }
   })
   return { rows, claims, fmt }
 }

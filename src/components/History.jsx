@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fmtDate, fmtNum, t, useLang } from '../i18n'
 import { fetchHistory } from '../lib/history'
+import { fmtDTemp, fmtTemp, sgnDTemp, tempLabel, toTemp } from '../lib/units'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ax, tip, C } from './Charts'
 
 const f1 = (v, u = '') => (v == null ? '–' : `${v.toFixed(1)}${u}`)
@@ -12,7 +13,8 @@ function Delta({ v, kind, unit = '', digits = 1 }) {
   if (v == null || Number.isNaN(v)) return <span className="muted">–</span>
   const small = kind === 'temp' ? Math.abs(v) < 0.3 : Math.abs(v) < 1
   const cls = small ? 'd0' : kind === 'temp' ? (v > 0 ? 'dw' : 'dc') : v > 0 ? 'dc' : 'dw'
-  return <span className={'delta ' + cls}>{v > 0 && !small ? '▲' : v < 0 && !small ? '▼' : '≈'} {sgn(v, digits)}{unit}</span>
+  const shown = kind === 'temp' ? sgnDTemp(v, digits) : `${sgn(v, digits)}${unit}` // v is a °C difference here
+  return <span className={'delta ' + cls}>{v > 0 && !small ? '▲' : v < 0 && !small ? '▼' : '≈'} {shown}</span>
 }
 
 function Table({ w, cols }) {
@@ -24,8 +26,8 @@ function Table({ w, cols }) {
     <div className="scroll"><table className="cmp">
       <thead><tr><th></th><th>{t('hist.thisPeriod')}</th>{cols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
       <tbody>{rows.map(([k, get, u, kind]) => (
-        <tr key={k}><td>{t(k)}</td><td><b>{f1(get(w.now), u)}</b></td>
-          {cols.map((c) => { const o = get(w[c.key]); const cur = get(w.now); return <td key={c.key}>{f1(o, u)} <Delta v={cur != null && o != null ? cur - o : null} kind={kind} unit={u} /></td> })}
+        <tr key={k}><td>{t(k)}</td><td><b>{kind === 'temp' ? fmtTemp(get(w.now), 1) : f1(get(w.now), u)}</b></td>
+          {cols.map((c) => { const o = get(w[c.key]); const cur = get(w.now); return <td key={c.key}>{kind === 'temp' ? fmtTemp(o, 1) : f1(o, u)} <Delta v={cur != null && o != null ? cur - o : null} kind={kind} unit={u} /></td> })}
         </tr>))}</tbody>
     </table></div>
   )
@@ -60,13 +62,13 @@ export default function History({ loc, main, tick }) {
     <>
       <section className="card">
         <h2>{t('hist.today')}</h2>
-        {hourly.diff != null && <p className="lead">{hourly.diff > 0.2 ? '🔼' : hourly.diff < -0.2 ? '🔽' : '≈'} {t('hist.todayL')}: <b>{sgn(hourly.diff)}°C</b> ({tempWord(hourly.diff)}) — {t('hist.yesterday')} {t('ov.todayRange')}: {Math.round(hourly.ymax)}° → {Math.round(hourly.tmax)}°</p>}
+        {hourly.diff != null && <p className="lead">{hourly.diff > 0.2 ? '🔼' : hourly.diff < -0.2 ? '🔽' : '≈'} {t('hist.todayL')}: <b>{sgnDTemp(hourly.diff)}</b> ({tempWord(hourly.diff)}) — {t('hist.yesterday')} {t('ov.todayRange')}: {Math.round(toTemp(hourly.ymax))}° → {Math.round(toTemp(hourly.tmax))}°</p>}
         <ResponsiveContainer width="100%" height={240}>
-          <LineChart data={hourly.rows}>
+          <LineChart data={hourly.rows.map((r) => ({ ...r, yesterday: r.yesterday == null ? null : +toTemp(r.yesterday).toFixed(1), today: r.today == null ? null : +toTemp(r.today).toFixed(1) }))}>
             <CartesianGrid stroke={C.grid} vertical={false} />
             <XAxis dataKey="h" {...ax} interval={2} />
             <YAxis {...ax} unit="°" width={40} domain={['auto', 'auto']} />
-            <Tooltip {...tip} formatter={(v) => `${v}°C`} />
+            <Tooltip {...tip} formatter={(v) => `${v}${tempLabel()}`} />
             <Legend />
             <Line dataKey="yesterday" name={t('hist.yesterday')} stroke={C.violet} strokeWidth={2} dot={false} type="monotone" strokeDasharray="5 4" />
             <Line dataKey="today" name={t('hist.todayL')} stroke={C.hot} strokeWidth={3} dot={false} type="monotone" />
@@ -87,17 +89,17 @@ export default function History({ loc, main, tick }) {
             <h2>{t('hist.month')}</h2>
             <p className="muted small">{dd(month.label[0])} – {dd(month.label[1])}</p>
             {month.lastYear.mean != null && month.now.mean != null && (
-              <p className="lead">{t('hist.sumTemp', { n: month.now.n, d: `${sgn(month.now.mean - month.lastYear.mean)}°C ${tempWord(month.now.mean - month.lastYear.mean)}`, a: f1(month.now.mean, '°C'), b: f1(month.lastYear.mean, '°C') })}
+              <p className="lead">{t('hist.sumTemp', { n: month.now.n, d: `${sgnDTemp(month.now.mean - month.lastYear.mean)} ${tempWord(month.now.mean - month.lastYear.mean)}`, a: fmtTemp(month.now.mean, 1), b: fmtTemp(month.lastYear.mean, 1) })}
                 {month.lastYear.rain != null && <> {t('hist.sumRain', { a: f1(month.now.rain, ' mm'), b: f1(month.lastYear.rain, ' mm'), d: rainWord(month.now.rain - month.lastYear.rain) })}</>}</p>
             )}
             <Table w={month} cols={[{ key: 'lastYear', label: t('hist.lastYear') }, { key: 'base5', label: t('hist.base5') }]} />
             <h3 className="sub">{t('hist.chartMonth')}</h3>
             <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={h.series30}>
+              <LineChart data={h.series30.map((r) => ({ ...r, now: r.now == null ? null : +toTemp(r.now).toFixed(1), lastYear: r.lastYear == null ? null : +toTemp(r.lastYear).toFixed(1), base5: r.base5 == null ? null : +toTemp(r.base5).toFixed(1) }))}>
                 <CartesianGrid stroke={C.grid} vertical={false} />
                 <XAxis dataKey="d" {...ax} tickFormatter={dd} interval={4} />
                 <YAxis {...ax} unit="°" width={40} domain={['auto', 'auto']} />
-                <Tooltip {...tip} labelFormatter={dd} formatter={(v) => `${v?.toFixed?.(1)}°C`} />
+                <Tooltip {...tip} labelFormatter={dd} formatter={(v) => `${v?.toFixed?.(1)}${tempLabel()}`} />
                 <Legend />
                 <Line dataKey="now" name={t('hist.thisPeriod')} stroke={C.hot} strokeWidth={3} dot={false} type="monotone" connectNulls />
                 <Line dataKey="lastYear" name={t('hist.lastYear')} stroke={C.violet} strokeWidth={2} dot={false} type="monotone" strokeDasharray="5 4" connectNulls />
@@ -117,7 +119,7 @@ export default function History({ loc, main, tick }) {
               </ComposedChart>
             </ResponsiveContainer>
           </section>
-          <p className="muted small">{t('hist.note')}</p>
+          <p className="muted small">{t('hist.note', { one: fmtDTemp(1) })}</p>
         </>
       )}
     </>
