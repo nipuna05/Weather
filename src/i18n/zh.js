@@ -557,4 +557,8 @@ export default {
 "hero.feelsWhy":"“体感温度”是什么意思？",
 "units.wind":"风速单位",
 "units.temp":"温度单位",
+"tab.settings":"⚙️ 设置",
+"set.title":"设置",
+"set.lang":"语言",
+"set.notifNote":"提醒开关在“⭐ 已保存的地点”卡片中。",
 }

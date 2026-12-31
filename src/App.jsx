@@ -6,6 +6,7 @@ import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex 
 import { theme, wmo } from './lib/codes'
 import { IS_APP, cached as cachedUpdates, fetchUpdates, hasUnread } from './lib/updates'
 import Updates from './components/Updates'
+import Settings from './components/Settings'
 import Nowcast from './components/Nowcast'
 import RiversCard from './components/RiversCard'
 import LandslideCard from './components/LandslideCard'
@@ -44,7 +45,7 @@ import { DailyChart, DayStrip, HumidityUv, RainChart, TempChart, WindChart, dail
 
 const REFRESH = 60 // seconds
 const RANGES = ['24h', '72h', '7d', '16d']
-const APP_TAB = IS_APP ? ['updates'] : [] // the Updates tab exists only inside the mobile app
+const APP_TAB = IS_APP ? ['updates', 'settings'] : [] // the Updates and Settings tabs exist only inside the mobile app
 const CITY_TABS = ['forecast', 'history', 'map', 'compare', 'news', ...APP_TAB]
 const AREA_TABS = ['overview', 'map', 'news', ...APP_TAB]
 const DEFAULT = CITIES.find((c) => c.city === 'Colombo')
@@ -284,6 +285,7 @@ export default function App() {
         <MapView loc={isCity ? loc : null} bounds={isCity ? [[loc.lat - 3, loc.lon - 3], [loc.lat + 3, loc.lon + 3]] : geo.bounds} cities={cities} focus={mapFocus} tick={tick} />
       )}
       {activeTab === 'updates' && <Updates onSeen={(d) => setUnread(hasUnread(d))} />}
+      {activeTab === 'settings' && <Settings />}
 
       {activeTab === 'news' && feeds?.landslide && (isCity || feeds.landslide.isSL) && <LandslideCard onCoverage={openCov} loc={isCity ? loc : null} model={feeds.landslide.model} official={feeds.landslide.official} nbro={feeds.landslide.nbro} nbroErr={feeds.landslide.nbroErr} isSL={feeds.landslide.isSL} area={!isCity && scope.path[3] ? { districts: DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) } : null} />}
       {activeTab === 'news' && feeds?.rivers !== undefined && <RiversCard rivers={feeds.rivers} isCity={isCity} place={label} />}

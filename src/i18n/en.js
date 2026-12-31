@@ -532,4 +532,8 @@ export default {
 "hero.feelsWhy":"What does “feels like” mean?",
 "units.wind":"Wind speed unit",
 "units.temp":"Temperature unit",
+"tab.settings":"⚙️ Settings",
+"set.title":"Settings",
+"set.lang":"Language",
+"set.notifNote":"The alert switches are in the ⭐ Saved places card.",
 }

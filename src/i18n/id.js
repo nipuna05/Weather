@@ -557,4 +557,8 @@ export default {
 "hero.feelsWhy":"Apa arti “terasa seperti”?",
 "units.wind":"Satuan kecepatan angin",
 "units.temp":"Satuan suhu",
+"tab.settings":"⚙️ Pengaturan",
+"set.title":"Pengaturan",
+"set.lang":"Bahasa",
+"set.notifNote":"Pengaturan peringatan ada di kartu ⭐ Tempat tersimpan.",
 }

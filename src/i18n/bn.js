@@ -694,4 +694,8 @@ export default {
 "hero.feelsWhy":"“অনুভূত তাপমাত্রা” কী?",
 "units.wind":"বাতাসের গতির একক",
 "units.temp":"তাপমাত্রার একক",
+"tab.settings":"⚙️ সেটিংস",
+"set.title":"সেটিংস",
+"set.lang":"ভাষা",
+"set.notifNote":"সতর্কতার সুইচ ⭐ সংরক্ষিত স্থান কার্ডে আছে।",
 }

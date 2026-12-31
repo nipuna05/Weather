@@ -694,4 +694,8 @@ export default {
 "hero.feelsWhy":"O que é «sensação térmica»?",
 "units.wind":"Unidade da velocidade do vento",
 "units.temp":"Unidade de temperatura",
+"tab.settings":"⚙️ Configurações",
+"set.title":"Configurações",
+"set.lang":"Idioma",
+"set.notifNote":"As opções de alertas estão no cartão ⭐ Locais salvos.",
 }

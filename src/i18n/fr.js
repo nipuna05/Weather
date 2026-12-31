@@ -557,4 +557,8 @@ export default {
 "hero.feelsWhy":"Que signifie « ressenti » ?",
 "units.wind":"Unité de vitesse du vent",
 "units.temp":"Unité de température",
+"tab.settings":"⚙️ Réglages",
+"set.title":"Réglages",
+"set.lang":"Langue",
+"set.notifNote":"Les interrupteurs d'alertes se trouvent dans la carte ⭐ Lieux enregistrés.",
 }

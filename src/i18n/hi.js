@@ -694,4 +694,8 @@ export default {
 "hero.feelsWhy":"“महसूस होने वाला तापमान” क्या है?",
 "units.wind":"हवा की गति की इकाई",
 "units.temp":"तापमान की इकाई",
+"tab.settings":"⚙️ सेटिंग्स",
+"set.title":"सेटिंग्स",
+"set.lang":"भाषा",
+"set.notifNote":"अलर्ट स्विच ⭐ सहेजे गए स्थान कार्ड में हैं।",
 }
