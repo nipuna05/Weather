@@ -25,3 +25,6 @@ html, body { margin: 0; background: linear-gradient(160deg, #0b1030, #1b2a6b 55%
 .small { font-size: 12.5px; }
 .bld a { color: #7dd3fc; }
 details { margin-top: 10px; }
+.bld-ui { justify-content: flex-end !important; margin: 0 0 6px !important; font-size: 13px; color: var(--mu); }
+.bld-ui select { width: auto !important; }
+.bld-hits button { text-align: start; }
