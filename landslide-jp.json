@@ -1,6 +1,6 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-30T18:00:55Z",
+ "landslideTime": "2026-12-31T22:03:44Z",
  "regions": {
   "140000": {
    "t": "2026-12-25T09:03:38Z",
@@ -29,6 +29,30 @@
    "title": "奄美地方（鹿児島県）土砂災害警報・注意報",
    "headline": "注意報を解除します。",
    "items": []
+  },
+  "050000": {
+   "t": "2026-12-31T22:03:44Z",
+   "office": "秋田地方気象台",
+   "title": "秋田県土砂災害警報・注意報",
+   "headline": "沿岸では、土砂災害に注意してください。",
+   "items": [
+    {
+     "code": "0520600",
+     "name": "男鹿市",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Oga City"
+    },
+    {
+     "code": "0534800",
+     "name": "三種町",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Mitane Town"
+    }
+   ]
   }
  }
 }
