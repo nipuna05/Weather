@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { fmtDateTime, fmtTime, t, useLang } from '../i18n'
+import { cityName, fmtDateTime, fmtTime, t, useLang } from '../i18n'
 import { fetchAreaWeather } from '../lib/api'
 import { fmtTemp, fmtWind, getTemp, getWind, toTemp } from '../lib/units'
 import { aqiClass, fetchEvents, fetchFogGrid, fetchHazeGrid, fetchQuakeFeatures, fetchRadar, fetchWarningAreas, fogClass, gridPoints, radarUrl, utcHourIndex } from '../lib/mapdata'
@@ -45,7 +45,7 @@ export default function MapView({ loc, bounds, cities, focus, tick }) {
   useEffect(() => {
     const g = groups.current.you; if (!g) return
     g.clearLayers()
-    if (loc && loc.lat != null) L.marker([loc.lat, loc.lon], { icon: icon('📍', 28), zIndexOffset: 1000 }).bindPopup(`<b>${esc(loc.city)}</b>`).addTo(g)
+    if (loc && loc.lat != null) L.marker([loc.lat, loc.lon], { icon: icon('📍', 28), zIndexOffset: 1000 }).bindPopup(`<b>${esc(cityName(loc.city, loc.country))}</b>`).addTo(g)
   }, [loc])
 
   // --- layer visibility (groups + radar) ---
@@ -125,7 +125,7 @@ export default function MapView({ loc, bounds, cities, focus, tick }) {
       if (off || !map.current) return
       setRows(r)
       const g = groups.current.cities; g.clearLayers()
-      for (const c of r) L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'temp-pin', html: `<span>${Math.round(toTemp(c.temperature_2m))}°</span>`, iconSize: [38, 22], iconAnchor: [19, 11] }) }).bindPopup(`<b>${esc(c.city)}</b><br>${fmtTemp(c.temperature_2m)} · ${fmtWind(c.wind_speed_10m)}`).addTo(g)
+      for (const c of r) L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'temp-pin', html: `<span>${Math.round(toTemp(c.temperature_2m))}°</span>`, iconSize: [38, 22], iconAnchor: [19, 11] }) }).bindPopup(`<b>${esc(cityName(c.city, c.country))}</b><br>${fmtTemp(c.temperature_2m)} · ${fmtWind(c.wind_speed_10m)}`).addTo(g)
     }).catch(() => {})
     return () => { off = true }
   }, [cityKey, tick, getTemp(), getWind()]) // eslint-disable-line
@@ -156,7 +156,7 @@ export default function MapView({ loc, bounds, cities, focus, tick }) {
         <div className="row"><button className="chip" onClick={() => bounds && map.current.fitBounds(bounds, { maxZoom: 8 })}>{t('map.fit')}</button><button className="chip" onClick={() => map.current.setView([20, 10], 2)}>{t('map.world')}</button></div>
       </div>
       {loadErr && <div className="banner">{t('ov.unavail')}</div>}
-      {on.fog && foggyCities.length > 0 && <div className="banner">🌫️ <b>{t('map.affected')}:</b> {foggyCities.map(({ r, c }) => `${r.city} (${c.km.toFixed(1)} km)`).join(' · ')}</div>}
+      {on.fog && foggyCities.length > 0 && <div className="banner">🌫️ <b>{t('map.affected')}:</b> {foggyCities.map(({ r, c }) => `${cityName(r.city, r.country)} (${c.km.toFixed(1)} km)`).join(' · ')}</div>}
       <div className="legend"><b>{t('map.legend')}:</b>
         <span><i style={{ background: '#8b5cf6' }} />{t('fog.fog')} &lt;1 km</span><span><i style={{ background: '#a78bfa' }} />{t('fog.fog2')} 1–2 km</span><span><i style={{ background: '#38bdf8' }} />{t('fog.mist')} 2–5 km</span>
         <span><i style={{ background: '#facc15' }} />AQI 51–100</span><span><i style={{ background: '#f59e0b' }} />101–150</span><span><i style={{ background: '#ef4444' }} />151+</span>

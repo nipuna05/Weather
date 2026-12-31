@@ -11,19 +11,19 @@ export function majorNotices(places, { quakes = [], volcanoes = [], events = [] 
     for (const q of quakes) {
       if (now - q.time > MAJOR.quakeAgeH * 3600e3 || now < q.time - 600e3) continue
       const d = kmApart(p.lat, p.lon, q.lat, q.lon)
-      if ((q.mag >= MAJOR.quakeMag && d <= MAJOR.quakeKm) || (q.mag >= MAJOR.quakeNearMag && d <= MAJOR.quakeNearKm) || (q.tsunami && d <= MAJOR.tsunamiKm)) out.push({ key: `quake:${p.id}:${q.id}`, kind: 'quake', placeId: p.id, city: p.city, mag: q.mag, where: q.place, d: Math.round(d), tsunami: !!q.tsunami })
+      if ((q.mag >= MAJOR.quakeMag && d <= MAJOR.quakeKm) || (q.mag >= MAJOR.quakeNearMag && d <= MAJOR.quakeNearKm) || (q.tsunami && d <= MAJOR.tsunamiKm)) out.push({ key: `quake:${p.id}:${q.id}`, kind: 'quake', placeId: p.id, city: p.city, lat: p.lat, lon: p.lon, mag: q.mag, where: q.place, d: Math.round(d), tsunami: !!q.tsunami })
     }
     // volcano: official Watch / Warning (or GeoNet level 3+) within 300 km. The id carries the level, so a rise in level notifies again.
     for (const v of volcanoes) {
       if (!v.official || v.sev < 2) continue
       const d = kmApart(p.lat, p.lon, v.lat, v.lon)
-      if (d <= MAJOR.volcKm) out.push({ key: `volc:${p.id}:${v.id}`, kind: 'volcano', placeId: p.id, city: p.city, name: v.name, level: v.level, d: Math.round(d) })
+      if (d <= MAJOR.volcKm) out.push({ key: `volc:${p.id}:${v.id}`, kind: 'volcano', placeId: p.id, city: p.city, lat: p.lat, lon: p.lon, name: v.name, level: v.level, d: Math.round(d) })
     }
     for (const e of events) {
       if (e.src !== 'GDACS' || (e.level !== 'Red' && e.level !== 'Orange')) continue
       const d = kmApart(p.lat, p.lon, e.lat, e.lon)
-      if (e.type === 'TC' && d <= MAJOR.tcKm) out.push({ key: `tc:${p.id}:${e.id}:${e.level}`, kind: 'cyclone', placeId: p.id, city: p.city, name: e.title, level: e.level, d: Math.round(d) })
-      if (e.type === 'VO' && d <= MAJOR.volcKm) out.push({ key: `volc:${p.id}:${e.id}:${e.level}`, kind: 'volcano', placeId: p.id, city: p.city, name: e.title, level: e.level, d: Math.round(d) })
+      if (e.type === 'TC' && d <= MAJOR.tcKm) out.push({ key: `tc:${p.id}:${e.id}:${e.level}`, kind: 'cyclone', placeId: p.id, city: p.city, lat: p.lat, lon: p.lon, name: e.title, level: e.level, d: Math.round(d) })
+      if (e.type === 'VO' && d <= MAJOR.volcKm) out.push({ key: `volc:${p.id}:${e.id}:${e.level}`, kind: 'volcano', placeId: p.id, city: p.city, lat: p.lat, lon: p.lon, name: e.title, level: e.level, d: Math.round(d) })
     }
   }
   return out

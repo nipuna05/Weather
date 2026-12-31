@@ -3,14 +3,14 @@ import { TEMP, WIND, getTemp, getWind, setTemp, setWind } from '../lib/units'
 import { CITIES } from '../data/cities'
 import { searchPlaces } from '../lib/api'
 import { LEVELS, citiesIn } from '../lib/places'
-import { LANGS, placeName, setLang, t, useLang } from '../i18n'
+import { LANGS, cityName, placeName, setLang, t, useLang } from '../i18n'
 
 // Controlled filter: choosing any level loads that level's content (App decides what to show).
 export default function Browser({ path, current, onPath, onCity, onLocate }) {
   const lang = useLang()
   const [q, setQ] = useState(''), [hits, setHits] = useState([]), [busy, setBusy] = useState(false), [geoErr, setGeoErr] = useState(false)
   const level = path.length
-  const options = useMemo(() => (level >= 5 ? [] : [...new Set(citiesIn(path).map((c) => c[LEVELS[level]]))].sort((a, b) => placeName(LEVELS[level], a).localeCompare(placeName(LEVELS[level], b)))), [path, level, lang])
+  const options = useMemo(() => (level >= 5 ? [] : [...new Set(citiesIn(path).map((c) => c[LEVELS[level]]))].sort((a, b) => placeName(LEVELS[level], a, path[2]).localeCompare(placeName(LEVELS[level], b, path[2])))), [path, level, lang])
 
   const choose = (v) => {
     if (level === 4) { onCity(citiesIn(path).find((c) => c.city === v)); return }
@@ -45,15 +45,15 @@ export default function Browser({ path, current, onPath, onCity, onLocate }) {
       {geoErr && <div className="banner">{t('ar.locFail')}</div>}
       {LANGS.find((l) => l.id === lang)?.draft && <p className="muted small langnote">{LANGS.find((l) => l.id === lang).draft}</p>}
       {hits.length > 0 && (
-        <ul className="hits">{hits.map((h) => <li key={h.id}><button onClick={() => { onCity(h); setHits([]); setQ('') }}><b>{h.city}</b> <span>{[h.state, h.country].filter(Boolean).join(', ')}</span></button></li>)}</ul>
+        <ul className="hits">{hits.map((h) => <li key={h.id}><button onClick={() => { onCity(h); setHits([]); setQ('') }}><b>{cityName(h.city, h.country)}</b> <span>{[h.state, h.country].filter(Boolean).join(', ')}</span></button></li>)}</ul>
       )}
       <nav className="crumbs" aria-label="path">
         <button className={level === 0 ? 'on' : ''} onClick={() => onPath([])}>{t('br.world')}</button>
-        {path.map((p, i) => <button key={i} className={i === level - 1 ? 'on' : ''} onClick={() => (i === 4 ? null : onPath(path.slice(0, i + 1)))}>› {placeName(LEVELS[i], p)}</button>)}
+        {path.map((p, i) => <button key={i} className={i === level - 1 ? 'on' : ''} onClick={() => (i === 4 ? null : onPath(path.slice(0, i + 1)))}>› {placeName(LEVELS[i], p, path[2])}</button>)}
       </nav>
       {level < 5 && <div className="lvl">{t('lvl.' + level)}</div>}
       <div className="chips">
-        {options.map((o) => <button key={o} className={'chip ' + (level === 4 && current?.city === o ? 'on' : '')} onClick={() => choose(o)}>{placeName(LEVELS[level], o)}</button>)}
+        {options.map((o) => <button key={o} className={'chip ' + (level === 4 && current?.city === o ? 'on' : '')} onClick={() => choose(o)}>{placeName(LEVELS[level], o, path[2])}</button>)}
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { countryName, fmtNum, fmtTime, getLang, placeName, t, useLang } from '../i18n'
+import { cityName, countryName, fmtNum, fmtTime, getLang, placeName, t, useLang } from '../i18n'
 import { placeInfo } from '../lib/info'
 import { toTemp } from '../lib/units'
 
@@ -51,7 +51,7 @@ export function CityFacts({ loc, main }) {
   const day = main.daily
   return (
     <section className="card info">
-      <div className="info-head"><div><small className="lvl">{t('ov.city')}</small><h3>{loc.city}</h3></div></div>
+      <div className="info-head"><div><small className="lvl">{t('ov.city')}</small><h3>{cityName(loc.city, loc.country)}</h3></div></div>
       <div className="facts">
         <Fact k={t('ov.localtime')} v={`${fmtTime(local, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' })} · ${main.timezone_abbreviation}`} />
         <Fact k={t('ov.timezones')} v={main.timezone} />

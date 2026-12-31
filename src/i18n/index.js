@@ -62,10 +62,14 @@ export const countryName = (c, code) => (code || CODES[c]) ? dn('region', code |
 export const langName = (code, fallback) => dn('language', code) || fallback
 export const currencyName = (code, fallback) => dn('currency', code) || fallback
 // Continent / region / province names come from the dictionaries; countries from the browser's Intl data.
-export function placeName(level, value) {
+// Sri Lankan city and district names (Sinhala, Tamil). Only for Sri Lanka: other countries have towns with the same name (for example Colombo in Brazil).
+export const cityName = (name, country) => (country === 'Sri Lanka' ? has('city.' + name) ?? name : name)
+export const districtName = (name) => has('city.' + name) ?? name // for a name that is already known to be a Sri Lankan district / tracked town
+export function placeName(level, value, country) {
   if (level === 'continent' || level === 'region') return has('geo.' + value) ?? value
   if (level === 'country') return countryName(value)
   if (level === 'state') return has('prov.' + value) ?? value
+  if (level === 'city') return cityName(value, country)
   return value
 }
 export const kindName = (k) => has('kind.' + k) ?? k

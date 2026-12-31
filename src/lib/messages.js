@@ -1,4 +1,4 @@
-import { ago, fmtDate, fmtTime, kindName, t } from '../i18n'
+import { ago, districtName, fmtDate, fmtTime, kindName, t } from '../i18n'
 import { fmtWind } from './units'
 import { districtOf } from '../data/lkdistricts'
 import { NBRO_SEVERITY, OFFICIAL_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
@@ -33,7 +33,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
     const ok = obs.status === 'seen' ? true : obs.status === 'contradicted' ? false : !!a.confirmed
     // an airport report is the best evidence of how bad it is: severity from the observed visibility (under 200 m extreme, under 500 m warning)
     const sev = obs.status === 'seen' ? (obs.st.visM != null && obs.st.visM < 200 ? 'extreme' : obs.st.visM != null && obs.st.visM < 500 ? 'warning' : 'watch') : a.severity
-    const shown = a.places.slice(0, 3).map((p) => t('near.place', { name: p.name, d: p.d })).join(', ') + (a.places.length > 3 ? t('near.more', { n: a.places.length - 3 }) : '')
+    const shown = a.places.slice(0, 3).map((p) => t('near.place', { name: districtName(p.name), d: p.d })).join(', ') + (a.places.length > 3 ? t('near.more', { n: a.places.length - 3 }) : '')
     const head = t('near.title', { lvl: t('near.lvl.' + a.hazard + '.' + sev), places: shown })
     const first = obs.status === 'seen' || obs.status === 'contradicted' ? obsLine : modelLine
     out.push({
@@ -41,7 +41,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
       title: `${NEAR_ICON[a.hazard]} ${ok ? '' : t('near.unconfirmed') + ' '}${head}`,
       text: [first, t('near.text.' + a.hazard, { v: a.hazard === 'gust' ? fmtWind(a.val) : a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
       extra: [obs.status === 'seen' ? '' : first === obsLine ? modelLine : obsLine, t('near.tip.' + a.hazard)].filter(Boolean).join(' '), // seen at an airport: that settles it, the model count is not repeated
-      source: t('near.source'), where: a.places.map((p) => p.name).join(', '), d: a.d, when: a.from,
+      source: t('near.source'), where: a.places.map((p) => districtName(p.name)).join(', '), d: a.d, when: a.from,
     })
   }
   const ls = landslide
@@ -51,7 +51,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
     for (const name of targets) {
       const d = nbroDistrict(rep, name)
       if (!d) continue
-      out.push({ id: 'nbro' + name + d.level + rep.messageId, kind: 'official', severity: NBRO_SEVERITY[d.level], title: '⛰️ ' + t('ls.msgOfficial', { d: name, lvl: t('ls.' + d.level) }), text: d.levels[d.level].map((x) => x.name).join(', '), source: 'NBRO · Disaster Management Centre (Sri Lanka)', area: name, where: name, until: rep.validTo, when: Date.parse(rep.issued), url: rep.url })
+      out.push({ id: 'nbro' + name + d.level + rep.messageId, kind: 'official', severity: NBRO_SEVERITY[d.level], title: '⛰️ ' + t('ls.msgOfficial', { d: districtName(name), lvl: t('ls.' + d.level) }), text: d.levels[d.level].map((x) => x.name).join(', '), source: 'NBRO · Disaster Management Centre (Sri Lanka)', area: name, where: name, until: rep.validTo, when: Date.parse(rep.issued), url: rep.url })
     }
   }
   for (const a of ls?.official?.alerts ?? []) out.push({ id: 'lso' + a.id, kind: 'official', severity: OFFICIAL_SEVERITY[a.level] || 'watch', title: '⛰️ ' + a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url })

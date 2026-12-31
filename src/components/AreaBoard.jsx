@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { fmtTemp, fmtWind, tempLabel, toTemp, toWind, windLabel } from '../lib/units'
 import { fetchAreaWeather } from '../lib/api'
 import { wmo } from '../lib/codes'
-import { fmtNum, placeName, t, useLang } from '../i18n'
+import { cityName, fmtNum, placeName, t, useLang } from '../i18n'
 import { fogClass } from '../lib/mapdata'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, ax, tip, C } from './Charts'
 
@@ -38,11 +38,11 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
         <h2>{t('ar.cities')} · {rows.length}</h2>
         <div className="stat-row">
           <div className="stat"><small>{t('ar.avg')}</small><b>{fmtTemp(stats.avg, 1)}</b></div>
-          <div className="stat"><small>{t('ov.hottest')}</small><b>{stats.hot.city} {Math.round(toTemp(stats.hot.temperature_2m))}°</b></div>
-          <div className="stat"><small>{t('ov.coolest')}</small><b>{stats.cold.city} {Math.round(toTemp(stats.cold.temperature_2m))}°</b></div>
+          <div className="stat"><small>{t('ov.hottest')}</small><b>{cityName(stats.hot.city, stats.hot.country)} {Math.round(toTemp(stats.hot.temperature_2m))}°</b></div>
+          <div className="stat"><small>{t('ov.coolest')}</small><b>{cityName(stats.cold.city, stats.cold.country)} {Math.round(toTemp(stats.cold.temperature_2m))}°</b></div>
         </div>
         <p className="muted small">{t('ar.note', { n: rows.length })} {t('ar.pick')}</p>
-        {foggy.length > 0 && <div className="banner">🌫️ {t('map.affected')}: {foggy.map(({ r, c }) => `${r.city} (${t('fog.' + c.id)}, ${c.km.toFixed(1)} km)`).join(' · ')}</div>}
+        {foggy.length > 0 && <div className="banner">🌫️ {t('map.affected')}: {foggy.map(({ r, c }) => `${cityName(r.city, r.country)} (${t('fog.' + c.id)}, ${c.km.toFixed(1)} km)`).join(' · ')}</div>}
         <div className="scroll">
           <table className="cmp areat">
             <thead><tr><th></th><th>{t('ov.city')}</th><th>{t('ar.now')}</th><th>{t('ar.hi')} / {t('ar.lo')}</th><th>{t('ar.rain')}</th><th>{t('hero.wind')}</th></tr></thead>
@@ -50,7 +50,7 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
               {[...rows].sort((a, b) => b.temperature_2m - a.temperature_2m).map((r) => (
                 <tr key={r.id} onClick={() => onPick(r)} className="clickrow" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onPick(r)}>
                   <td>{wmo(r.weather_code)[0]}</td>
-                  <td>{r.city}<small className="muted"> {r.state ? placeName('state', r.state) : ''}</small></td>
+                  <td>{cityName(r.city, r.country)}<small className="muted"> {r.state ? placeName('state', r.state) : ''}</small></td>
                   <td><b>{Math.round(toTemp(r.temperature_2m))}°</b></td>
                   <td>{Math.round(toTemp(r.hi))}° / {Math.round(toTemp(r.lo))}°</td>
                   <td>{r.rainProb ?? 0}% · {fmtNum(r.rainSum ?? 0)} mm</td>
@@ -64,7 +64,7 @@ export default function AreaBoard({ cities, tick, onPick, onData }) {
       {rows.length >= 4 && (
         <div className="grid2">
           {BOARDS.map((b) => {
-            const top = [...rows].filter((r) => r[b.key] != null).sort((x, y) => b.sort * (x[b.key] - y[b.key])).slice(0, 8).map((r) => ({ name: r.city, v: b.wind ? +toWind(r[b.key]).toFixed(1) : b.temp ? +toTemp(r[b.key]).toFixed(1) : r[b.key], r }))
+            const top = [...rows].filter((r) => r[b.key] != null).sort((x, y) => b.sort * (x[b.key] - y[b.key])).slice(0, 8).map((r) => ({ name: cityName(r.city, r.country), v: b.wind ? +toWind(r[b.key]).toFixed(1) : b.temp ? +toTemp(r[b.key]).toFixed(1) : r[b.key], r }))
             return (
               <section className="card" key={b.title}>
                 <h2>{t(b.title)}</h2>

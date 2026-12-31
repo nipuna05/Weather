@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t, useLang } from '../i18n'
+import { cityName, t, useLang } from '../i18n'
 import { IS_APP } from '../lib/updates'
 import { MAX_SAVED, isSaved, removePlace, savePlace, setSettings, useSaved } from '../lib/saved'
 import { enable, permission, runnerCheck, supported, syncRunner } from '../lib/notify'
@@ -32,9 +32,9 @@ export default function SavedPlaces({ current, onPick }) {
       <div className="saved-row">
         <b>⭐ {t('sv.title')}</b>
         {places.map((p) => (
-          <span key={p.id} className="chip-x"><button className="chip" onClick={() => onPick(p)}>{p.city}</button><button className="x" onClick={() => removePlace(p)} aria-label={t('sv.remove') + ' ' + p.city}>✕</button></span>
+          <span key={p.id} className="chip-x"><button className="chip" onClick={() => onPick(p)}>{cityName(p.city, p.country)}</button><button className="x" onClick={() => removePlace(p)} aria-label={t('sv.remove') + ' ' + cityName(p.city, p.country)}>✕</button></span>
         ))}
-        {canSave && <button className="chip on" onClick={save}>＋ {t('sv.save', { city: current.city })}</button>}
+        {canSave && <button className="chip on" onClick={save}>＋ {t('sv.save', { city: cityName(current.city, current.country) })}</button>}
         {!places.length && !canSave && <small className="muted">{t('sv.empty', { n: MAX_SAVED })}</small>}
       </div>
       {msg && <small className="muted">{msg}</small>}

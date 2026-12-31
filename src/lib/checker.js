@@ -6,12 +6,12 @@ import { fetchRivers } from './rivers'
 import { nearbyRivers } from './notify'
 import { fetchLandslideModel, fetchNbro, fetchOfficialLandslides, NBRO_SEVERITY, nbroActive, nbroDistrict } from './landslide'
 import { districtOf } from '../data/lkdistricts'
-import { inSriLanka } from './rivers'
+import { inSriLanka, localCity } from './rivers'
 import { show } from './notify'
 import { majorNotices } from './major'
 import { fetchEvents, fetchQuakeFeatures } from './mapdata'
 import { fetchVolcanoAlerts } from './volcano'
-import { t } from '../i18n'
+import { districtName, t } from '../i18n'
 
 // Web only (the Android app uses the background runner). Remembers what was already sent so nothing is repeated.
 const KEY = 'notified'
@@ -29,16 +29,16 @@ export async function checkSavedPlaces(places, settings) {
         const d = nbro && nbroActive(nbro.latest) && dist ? nbroDistrict(nbro.latest, dist.name) : null
         if (d && NBRO_SEVERITY[d.level] !== 'watch') {
           const k = `slide:${p.id}:${nbro.latest.messageId}:${d.level}`
-          if (!memo[k]) { mark(memo, k); await show(t('ls.ntfTitle', { place: p.city }), t('ls.ntfBody', { lvl: t('ls.' + d.level), d: dist.name }), k) }
+          if (!memo[k]) { mark(memo, k); await show(t('ls.ntfTitle', { place: localCity(p) }), t('ls.ntfBody', { lvl: t('ls.' + d.level), d: districtName(dist.name) }), k) }
         }
         const off = await fetchOfficialLandslides(p.lat, p.lon).catch(() => null)
         for (const a of off?.alerts ?? []) {
           const k3 = `slideo:${p.id}:${a.id}`
-          if (a.level !== 'yellow' && !memo[k3]) { mark(memo, k3); await show(t('ls.ntfTitle', { place: p.city }), `${a.title} - ${a.area || ''}`.slice(0, 200), k3) }
+          if (a.level !== 'yellow' && !memo[k3]) { mark(memo, k3); await show(t('ls.ntfTitle', { place: localCity(p) }), `${a.title} - ${a.area || ''}`.slice(0, 200), k3) }
         }
         const m = await fetchLandslideModel(p.lat, p.lon)
         const k2 = 'slidem:' + p.id
-        if (m && m.level === 'high' && !(memo[k2] && Date.now() - memo[k2] < 12 * 3600e3)) { mark(memo, k2); await show(t('ls.ntfTitle', { place: p.city }), t('ls.ntfModelBody'), k2) }
+        if (m && m.level === 'high' && !(memo[k2] && Date.now() - memo[k2] < 12 * 3600e3)) { mark(memo, k2); await show(t('ls.ntfTitle', { place: localCity(p) }), t('ls.ntfModelBody'), k2) }
       } catch { /* try again next time */ }
     }
   }
@@ -60,9 +60,9 @@ export async function checkSavedPlaces(places, settings) {
       for (const n of majorNotices(places, { quakes, events, volcanoes: vo.items })) {
         if (memo[n.key]) continue
         mark(memo, n.key)
-        const m = n.kind === 'quake' ? [t('ntf.quakeTitle', { place: n.city, mag: n.mag.toFixed(1) }), t(n.tsunami ? 'ntf.quakeBodyT' : 'ntf.quakeBody', { where: n.where, d: n.d })]
-          : n.kind === 'volcano' ? [t('ntf.volcTitle', { place: n.city, name: n.name }), t('ntf.volcBody', { lvl: n.level, d: n.d })]
-          : [t('ntf.tcTitle', { place: n.city, name: n.name }), t('ntf.tcBody', { lvl: n.level, d: n.d })]
+        const m = n.kind === 'quake' ? [t('ntf.quakeTitle', { place: localCity(n), mag: n.mag.toFixed(1) }), t(n.tsunami ? 'ntf.quakeBodyT' : 'ntf.quakeBody', { where: n.where, d: n.d })]
+          : n.kind === 'volcano' ? [t('ntf.volcTitle', { place: localCity(n), name: n.name }), t('ntf.volcBody', { lvl: n.level, d: n.d })]
+          : [t('ntf.tcTitle', { place: localCity(n), name: n.name }), t('ntf.tcBody', { lvl: n.level, d: n.d })]
         await show(m[0], m[1], n.key)
       }
     } catch { /* try again next time */ }
@@ -74,7 +74,7 @@ export async function checkSavedPlaces(places, settings) {
         const k = 'rain:' + p.id
         if (a.state === 'soon' && a.min <= 60 && !(memo[k] && Date.now() - memo[k] < 3 * 3600e3)) {
           mark(memo, k)
-          await show(t('ntf.rainTitle', { place: p.city }), t('ntf.rainBody', { min: a.min, level: t('nc.' + a.level) }), k)
+          await show(t('ntf.rainTitle', { place: localCity(p) }), t('ntf.rainBody', { min: a.min, level: t('nc.' + a.level) }), k)
         }
       } catch { /* try again next time */ }
     }
@@ -85,7 +85,7 @@ export async function checkSavedPlaces(places, settings) {
         if (!(memo[k] && Date.now() - memo[k] < 12 * 3600e3)) {
           const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=visibility,relative_humidity_2m,weather_code,precipitation,wind_gusts_10m&models=${MODELS.join(',')}&forecast_days=2&timezone=auto`)).json()
           const f = consensus([{ name: p.city, lat: p.lat, lon: p.lon, d: 0 }], splitModels([d])).find((x) => x.hazard === 'fog' && x.confirmed && x.severity !== 'watch' && x.from - Date.now() <= 12 * 3600e3)
-          if (f) { mark(memo, k); await show(t('ntf.fogTitle', { place: p.city }), t('ntf.fogBody', { v: f.val, from: new Date(Math.max(f.from, Date.now())).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }), k) }
+          if (f) { mark(memo, k); await show(t('ntf.fogTitle', { place: localCity(p) }), t('ntf.fogBody', { v: f.val, from: new Date(Math.max(f.from, Date.now())).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }), k) }
         }
       } catch { /* try again next time */ }
       try {
@@ -94,7 +94,7 @@ export async function checkSavedPlaces(places, settings) {
           const k = `warn:${p.id}:${w.id}`
           if (w.broad || !['warning', 'extreme'].includes(w.severity) || memo[k]) continue
           mark(memo, k)
-          await show(t('ntf.warnTitle', { place: p.city, title: w.title }), (w.text || w.area || '').slice(0, 200), k)
+          await show(t('ntf.warnTitle', { place: localCity(p), title: w.title }), (w.text || w.area || '').slice(0, 200), k)
         }
       } catch { /* try again next time */ }
     }

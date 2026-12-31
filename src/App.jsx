@@ -22,7 +22,7 @@ import { fetchQuakeFeatures, fogClass } from './lib/mapdata'
 import { buildMessages, important } from './lib/messages'
 import { guessFromNetwork } from './lib/whereami'
 import { LEVELS, areaGeometry, citiesIn, guessCityFromTimeZone, levelOf, nearestCity, pathOfCity } from './lib/places'
-import { ago, fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
+import { ago, cityName, fmtTime, getLang, placeName, setLang, t, useLang } from './i18n'
 import DayGuide from './components/DayGuide'
 import { AirCard, SeaCard } from './components/AirSea'
 import TrackRecord from './components/TrackRecord'
@@ -83,7 +83,7 @@ export default function App() {
   const cities = useMemo(() => (isCity ? (loc.continent ? citiesIn(path.slice(0, 3)) : [loc]) : citiesIn(scope.path)), [scope]) // eslint-disable-line
   const geo = useMemo(() => areaGeometry(isCity ? [loc] : cities), [scope]) // eslint-disable-line
   const level = isCity ? 'city' : levelOf(scope.path)
-  const label = isCity ? loc.city : scope.path.length ? placeName(LEVELS[scope.path.length - 1], scope.path[scope.path.length - 1]) : t('br.world')
+  const label = isCity ? cityName(loc.city, loc.country) : scope.path.length ? placeName(LEVELS[scope.path.length - 1], scope.path[scope.path.length - 1]) : t('br.world')
   const [unread, setUnread] = useState(() => IS_APP && hasUnread(cachedUpdates()))
   useEffect(() => { if (IS_APP) fetchUpdates().then((d) => setUnread(hasUnread(d))).catch(() => {}) }, [])
   const tabs = isCity ? CITY_TABS : AREA_TABS
@@ -106,8 +106,8 @@ export default function App() {
     if (m) return setShare({ title: `SkyPulse · ${label}`, text: `${m.title}${m.text ? ' – ' + m.text.slice(0, 140) : ''} (${label})`, url })
     if (isCity && data) {
       const c = data.main.current, w = wmo(c.weather_code), dr = dailyRows(data.main, 4)
-      const text = `${loc.city}: ${fmtTemp(c.temperature_2m)}, ${w[1]} · ${t('share.live')}`
-      return setShare({ title: `SkyPulse · ${loc.city}`, text, url, card: { city: loc.city, sub: [loc.state, loc.country].filter(Boolean).join(', ') || '📍', temp: Math.round(toTemp(c.temperature_2m)) + '°', icon: w[0], desc: w[1], days: dr.map((r) => ({ d: new Date(r.t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), icon: wmo(r.code)[0], hi: Math.round(toTemp(r.hi)) + '°', lo: Math.round(toTemp(r.lo)) + '°' })), note: t('share.cardNote'), footer: 'SkyPulse' } })
+      const text = `${cityName(loc.city, loc.country)}: ${fmtTemp(c.temperature_2m)}, ${w[1]} · ${t('share.live')}`
+      return setShare({ title: `SkyPulse · ${cityName(loc.city, loc.country)}`, text, url, card: { city: cityName(loc.city, loc.country), sub: [loc.state, loc.country].filter(Boolean).join(', ') || '📍', temp: Math.round(toTemp(c.temperature_2m)) + '°', icon: w[0], desc: w[1], days: dr.map((r) => ({ d: new Date(r.t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), icon: wmo(r.code)[0], hi: Math.round(toTemp(r.hi)) + '°', lo: Math.round(toTemp(r.lo)) + '°' })), note: t('share.cardNote'), footer: 'SkyPulse' } })
     }
     setShare({ title: `SkyPulse · ${label}`, text: `${label} · ${t('share.liveArea')}`, url })
   }
@@ -173,7 +173,7 @@ export default function App() {
 
   const cur = data?.main.current
   const th = cur ? theme(cur.weather_code, cur.temperature_2m) : 'cloud'
-  const pathText = (isCity ? path : scope.path).map((p, i) => placeName(LEVELS[i], p)).join(' › ')
+  const pathText = (isCity ? path : scope.path).map((p, i, all) => placeName(LEVELS[i], p, all[2])).join(' › ')
   let rows = [], nowT, vis = null
   if (data && calc) {
     const n = calc.n, h = range === '24h' ? 24 : 72
@@ -196,7 +196,7 @@ export default function App() {
 
       <Browser path={isCity ? (loc.continent ? path : []) : scope.path} current={loc} onPath={(p) => go({ type: 'area', path: p })} onCity={pickCity} onLocate={onLocate} />
       {guessed && isCity && (
-        <div className="hint"><span>{t('ar.autoHint', { place: loc.city })}</span><button className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => onLocate(p.coords.latitude, p.coords.longitude))}>{t('ar.exact')}</button></div>
+        <div className="hint"><span>{t('ar.autoHint', { place: cityName(loc.city, loc.country) })}</span><button className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => onLocate(p.coords.latitude, p.coords.longitude))}>{t('ar.exact')}</button></div>
       )}
       <SavedPlaces current={isCity ? loc : null} onPick={(p) => go({ type: 'city', loc: p })} />
       <GlobalUrgent local={localUrgent} center={scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }} label={label} tick={tick} onShowMap={(u) => { setMapFocus({ lat: u.lat, lon: u.lon, k: Date.now() }); setTab('map') }} />
@@ -209,7 +209,7 @@ export default function App() {
           <section className="hero card">
             <div>
               <div className="path">{pathText || [loc.state, loc.country].filter(Boolean).join(' › ')}</div>
-              <h2>{loc.city}</h2>
+              <h2>{cityName(loc.city, loc.country)}</h2>
               <div className="big">{wmo(cur.weather_code)[0]} {fmtTemp(cur.temperature_2m)}</div>
               <div>{wmo(cur.weather_code)[1]} · {t('hero.feels')} {Math.round(toTemp(cur.apparent_temperature))}° <details className="feelnote"><summary aria-label={t('hero.feelsWhy')}>ⓘ</summary><p className="muted small">{t('hero.feelsNote')}</p></details></div>
               {(() => { const c = fogClass(vis, cur.relative_humidity_2m, cur.weather_code); return c && <div className="fogtag">🌫️ {t('fog.' + c.id)} · {t('map.vis', { v: c.km.toFixed(1) })}</div> })()}
@@ -237,7 +237,7 @@ export default function App() {
         {tabs.map((k) => <button key={k} role="tab" aria-selected={activeTab === k} className={activeTab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(k === 'overview' ? 'tab.overview' : 'tab.' + k)}{k === 'news' && alertCount > 0 && <span className="badge">{alertCount}</span>}{k === 'updates' && unread && <span className="badge">•</span>}</button>)}
       </nav>
 
-      {isCity && !data && !err && <section className="card">{t('loading', { name: loc.city })}</section>}
+      {isCity && !data && !err && <section className="card">{t('loading', { name: cityName(loc.city, loc.country) })}</section>}
 
       {isCity && data && calc && activeTab === 'forecast' && (
         <>
@@ -274,7 +274,7 @@ export default function App() {
           <AreaBoard cities={cities} tick={tick} onPick={pickCity} />
           {level === 'world' && (
             <section className="card"><h2>{t('tr.viewed')}</h2>
-              {popular.length === 0 ? <p className="muted">{t('tr.empty')}</p> : <div className="chips">{popular.map(({ c, n }) => <button className="chip" key={c.id} onClick={() => pickCity(c)}>{c.city} · {n}×</button>)}</div>}
+              {popular.length === 0 ? <p className="muted">{t('tr.empty')}</p> : <div className="chips">{popular.map(({ c, n }) => <button className="chip" key={c.id} onClick={() => pickCity(c)}>{cityName(c.city, c.country)} · {n}×</button>)}</div>}
             </section>
           )}
         </>

@@ -1,9 +1,12 @@
 import { RIVERS } from '../data/rivers'
 import { km } from './api'
+import { cityName } from '../i18n'
 
 // River flow outlook from GloFAS (Copernicus flood model) via Open-Meteo. It is a model, not an official gauge reading.
 const FLOOD = 'https://flood-api.open-meteo.com/v1/flood'
 export const inSriLanka = (lat, lon) => lat > 5.6 && lat < 10.1 && lon > 79.3 && lon < 82.2
+// the place's name as shown to the user: Sinhala/Tamil spelling for Sri Lankan places when that language is on (used where only a saved place's coordinates are known)
+export const localCity = (p) => (p.lat != null && inSriLanka(p.lat, p.lon) ? cityName(p.city, 'Sri Lanka') : p.city)
 export const riversNear = (lat, lon, radius = 60) => RIVERS.map((r) => ({ ...r, d: km(lat, lon, r.lat, r.lon) })).filter((r) => r.d <= radius).sort((a, b) => a.d - b.d)
 const LEVELS = ['normal', 'high', 'flood', 'severe']
 export const SEVERITY = { high: 'watch', flood: 'warning', severe: 'extreme' }
