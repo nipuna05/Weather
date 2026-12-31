@@ -560,5 +560,5 @@ export default {
 "tab.settings":"⚙️ 设置",
 "set.title":"设置",
 "set.lang":"语言",
-"set.notifNote":"提醒开关在“⭐ 已保存的地点”卡片中。",
+"set.needPlace":"请先在“⭐ 已保存的地点”卡片中保存一个地点，然后即可在此开启提醒。",
 }

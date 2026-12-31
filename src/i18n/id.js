@@ -560,5 +560,5 @@ export default {
 "tab.settings":"⚙️ Pengaturan",
 "set.title":"Pengaturan",
 "set.lang":"Bahasa",
-"set.notifNote":"Pengaturan peringatan ada di kartu ⭐ Tempat tersimpan.",
+"set.needPlace":"Simpan dulu satu tempat di kartu ⭐ Tempat tersimpan, lalu aktifkan peringatan di sini.",
 }

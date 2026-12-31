@@ -535,5 +535,5 @@ export default {
 "tab.settings":"⚙️ Settings",
 "set.title":"Settings",
 "set.lang":"Language",
-"set.notifNote":"The alert switches are in the ⭐ Saved places card.",
+"set.needPlace":"Save a place in the ⭐ Saved places card first, then you can turn alerts on here.",
 }

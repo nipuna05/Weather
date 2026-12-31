@@ -697,5 +697,5 @@ export default {
 "tab.settings":"⚙️ Configurações",
 "set.title":"Configurações",
 "set.lang":"Idioma",
-"set.notifNote":"As opções de alertas estão no cartão ⭐ Locais salvos.",
+"set.needPlace":"Primeiro salve um local no cartão ⭐ Locais salvos; depois você poderá ativar os alertas aqui.",
 }

@@ -697,5 +697,5 @@ export default {
 "tab.settings":"⚙️ Ajustes",
 "set.title":"Ajustes",
 "set.lang":"Idioma",
-"set.notifNote":"Los interruptores de alertas están en la tarjeta ⭐ Lugares guardados.",
+"set.needPlace":"Primero guarda un lugar en la tarjeta ⭐ Lugares guardados; después podrás activar las alertas aquí.",
 }

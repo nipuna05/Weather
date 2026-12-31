@@ -1,11 +1,16 @@
 import { LANGS, setLang, t, useLang } from '../i18n'
 import { TEMP, WIND, getTemp, getWind, setTemp, setWind } from '../lib/units'
+import { useSaved } from '../lib/saved'
+import { supported } from '../lib/notify'
+import NotifyPanel from './NotifyPanel'
 
 // App-only settings tab: display units and language. (The web page has the same pickers in the strip at the top.)
 export default function Settings() {
   const lang = useLang()
+  const { places } = useSaved()
   const draft = LANGS.find((l) => l.id === lang)?.draft
   return (
+    <>
     <section className="card settings">
       <h2>{t('set.title')}</h2>
       <label className="set-row">
@@ -21,7 +26,8 @@ export default function Settings() {
         <select className="langsel" value={lang} onChange={(e) => setLang(e.target.value)}>{LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
       </label>
       {draft && <p className="muted small">{draft}</p>}
-      <p className="muted small">{t('set.notifNote')}</p>
     </section>
+    {supported() && (places.length ? <NotifyPanel plain /> : <section className="card notify"><h2>🔔 {t('ntf.title')}</h2><p className="muted small">{t('set.needPlace')}</p></section>)}
+    </>
   )
 }

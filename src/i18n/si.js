@@ -514,7 +514,7 @@ export default {
 "tab.settings":"⚙️ සැකසුම්",
 "set.title":"සැකසුම්",
 "set.lang":"භාෂාව",
-"set.notifNote":"ඇඟවීම් ස්විච ⭐ සුරකින ලද ස්ථාන කාඩ්පතේ ඇත.",
+"set.needPlace":"පළමුව ⭐ සුරකින ලද ස්ථාන කාඩ්පතේ ස්ථානයක් සුරකින්න; පසුව මෙතැනින් ඇඟවීම් සක්‍රිය කළ හැක.",
 "city.Colombo":"කොළඹ",
 "city.Sri Jayawardenepura Kotte":"ශ්‍රී ජයවර්ධනපුර කෝට්ටේ",
 "city.Moratuwa":"මොරටුව",

@@ -560,5 +560,5 @@ export default {
 "tab.settings":"⚙️ Réglages",
 "set.title":"Réglages",
 "set.lang":"Langue",
-"set.notifNote":"Les interrupteurs d'alertes se trouvent dans la carte ⭐ Lieux enregistrés.",
+"set.needPlace":"Enregistrez d'abord un lieu dans la carte ⭐ Lieux enregistrés ; vous pourrez ensuite activer les alertes ici.",
 }
