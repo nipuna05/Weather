@@ -1,5 +1,5 @@
 import { MODELS, METNO } from './api'
-import { fmtDTemp, fmtTemp, fmtWind } from './units'
+import { fmtDTemp, fmtRain, fmtTemp, fmtWind } from './units'
 import { t } from '../i18n'
 
 const hourKeyFromUtcMs = (ms) => new Date(ms).toISOString().slice(0, 13)
@@ -68,7 +68,7 @@ export function dailyOf(src, main, dayOffset) {
 export const srcLabel = (s) => (s.id === 'best' ? t('src.best') : s.label)
 export const THRESHOLDS = { temp: 3, wind: 15, precip: 5 } // spread beyond this = sources disagree
 // wind is km/h and temperature °C inside; shown in the chosen units. delta = a difference (spread), which converts without the +32
-const fmt = (v, u, d = 0, delta = false) => (v == null ? '–' : u === ' km/h' ? fmtWind(v, d) : u === '°C' ? (delta ? fmtDTemp(v, d) : fmtTemp(v, d)) : `${v.toFixed(d)}${u}`)
+const fmt = (v, u, d = 0, delta = false) => (v == null ? '–' : u === ' km/h' ? fmtWind(v, d) : u === ' mm' ? fmtRain(v, d) : u === '°C' ? (delta ? fmtDTemp(v, d) : fmtTemp(v, d)) : `${v.toFixed(d)}${u}`)
 
 export function buildComparison(main, sources) {
   const n = nowIndex(main)

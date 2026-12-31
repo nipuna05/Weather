@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fmtTemp, fmtWind, getTemp, getWind, numWind, toTemp } from './lib/units'
+import { fmtPressure, fmtRain, fmtTemp, fmtWind, getPress, getRain, getTemp, getWind, numWind, toTemp } from './lib/units'
 import { CITIES } from './data/cities'
 import { fetchMain, fetchMetNo, fetchModels } from './lib/api'
 import { buildComparison, buildConfidence, buildSources, deriveAlerts, nowIndex } from './lib/analysis'
@@ -166,9 +166,9 @@ export default function App() {
     if (!data) return null
     const sources = buildSources(data.main, data.models, data.metno)
     return { sources, comparison: buildComparison(data.main, sources), alerts: deriveAlerts(data.main, sources), confidence: buildConfidence(data.main, sources), n: nowIndex(data.main) }
-  }, [data, lang, getTemp(), getWind()]) // units change the wording of the claims and alert details
+  }, [data, lang, getTemp(), getWind(), getRain()]) // units change the wording of the claims and alert details
 
-  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, stations: feeds?.stations, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang, getTemp(), getWind()]) // eslint-disable-line
+  const messages = useMemo(() => buildMessages({ official: feeds?.official, haz: feeds?.haz, around: feeds?.around, stations: feeds?.stations, landslide: feeds?.landslide && { ...feeds.landslide, areaDistricts: !isCity && scope.path[3] ? DISTRICTS.filter((d) => d.province === scope.path[3]).map((d) => d.name) : undefined }, loc: isCity ? loc : null, rivers: (feeds?.rivers || []).filter((r) => r.d <= (isCity ? 80 : geo.radiusKm + 80)), quakes, derived: isCity ? calc?.alerts : [], center: scope.path?.length === 0 && !isCity ? null : { lat: geo.lat, lon: geo.lon }, radiusKm: isCity ? 0 : geo.radiusKm }), [feeds, quakes, calc, geo, lang, getTemp(), getWind(), getRain()]) // eslint-disable-line
   const urgentLocal = useMemo(() => important(messages), [messages])
   const localUrgent = useMemo(() => messages.filter((m) => m.hazardNear && !m.unconfirmed && (m.severity === 'warning' || m.severity === 'extreme')), [messages])
 
@@ -218,9 +218,9 @@ export default function App() {
             <div className="stats">
               <div><small>{t('hero.wind')}</small><b>{fmtWind(cur.wind_speed_10m)}</b><em>{t('hero.gusts')} {numWind(cur.wind_gusts_10m)}</em></div>
               <div><small>{t('hero.hum')}</small><b>{cur.relative_humidity_2m}%</b></div>
-              <div><small>{t('hero.press')}</small><b>{Math.round(cur.pressure_msl)} hPa</b></div>
+              <div><small>{t('hero.press')}</small><b>{fmtPressure(cur.pressure_msl)}</b></div>
               <div><small>{t('hero.cloud')}</small><b>{cur.cloud_cover}%</b></div>
-              <div><small>{t('hero.rain')}</small><b>{cur.precipitation} mm</b></div>
+              <div><small>{t('hero.rain')}</small><b>{fmtRain(cur.precipitation)}</b></div>
               <div><small>{t('hero.uv')}</small><b>{data.main.daily.uv_index_max[1]?.toFixed(1)}</b></div>
             </div>
           </section>

@@ -1,5 +1,5 @@
 import { ago, districtName, fmtDate, fmtTime, kindName, t } from '../i18n'
-import { fmtWind } from './units'
+import { fmtRain, fmtWind } from './units'
 import { districtOf } from '../data/lkdistricts'
 import { NBRO_SEVERITY, OFFICIAL_SEVERITY, caine, nbroActive, nbroDistrict } from './landslide'
 const SEV_RIVER = { high: 'watch', flood: 'warning', severe: 'extreme' }
@@ -39,7 +39,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
     out.push({
       id: 'n' + a.id.replace(/-u$/, '') + (ok ? '' : 'u'), kind: 'forecast', near: true, hazardNear: true, unconfirmed: !ok, severity: ok ? sev : 'watch',
       title: `${NEAR_ICON[a.hazard]} ${ok ? '' : t('near.unconfirmed') + ' '}${head}`,
-      text: [first, t('near.text.' + a.hazard, { v: a.hazard === 'gust' ? fmtWind(a.val) : a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
+      text: [first, t('near.text.' + a.hazard, { v: a.hazard === 'gust' ? fmtWind(a.val) : a.hazard === 'rain' ? fmtRain(a.val, 0) : a.val, from: fmtTime(a.from, w), to: fmtTime(a.to, w) }), t('near.est')].join(' '),
       extra: [obs.status === 'seen' ? '' : first === obsLine ? modelLine : obsLine, t('near.tip.' + a.hazard)].filter(Boolean).join(' '), // seen at an airport: that settles it, the model count is not repeated
       source: t('near.source'), where: a.places.map((p) => districtName(p.name)).join(', '), d: a.d, when: a.from,
     })
@@ -57,7 +57,7 @@ export function buildMessages({ official, haz, quakes, derived, rivers, landslid
   for (const a of ls?.official?.alerts ?? []) out.push({ id: 'lso' + a.id, kind: 'official', severity: OFFICIAL_SEVERITY[a.level] || 'watch', title: '⛰️ ' + a.title, text: a.text, source: a.source, area: a.area, where: a.area, until: a.until, when: a.from ? Date.parse(a.from) : null, url: a.url })
   if (ls?.model && (ls.model.level === 'elevated' || ls.model.level === 'high')) {
     const m = ls.model
-    out.push({ id: 'lsm' + m.level, kind: 'forecast', severity: m.level === 'high' ? 'warning' : 'watch', title: '⛰️ ' + t('ls.msgModel', { lvl: t('ls.m.' + m.level) }), text: t('ls.msgModelText', { mm: Math.round(m.mm), D: m.D, th: Math.round(caine(m.D)), when: fmtTime(m.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }), extra: t('ls.modelNote'), source: t('news.calc'), when: m.peakT })
+    out.push({ id: 'lsm' + m.level, kind: 'forecast', severity: m.level === 'high' ? 'warning' : 'watch', title: '⛰️ ' + t('ls.msgModel', { lvl: t('ls.m.' + m.level) }), text: t('ls.msgModelText', { mm: fmtRain(m.mm, 0), D: m.D, th: fmtRain(caine(m.D), 0), when: fmtTime(m.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }), extra: t('ls.modelNote'), source: t('news.calc'), when: m.peakT })
   }
   for (const r of rivers ?? []) {
     if (!r.ok || !SEV_RIVER[r.level]) continue

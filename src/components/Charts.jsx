@@ -1,5 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { tempLabel, toTemp, toWind, windLabel } from '../lib/units'
+import { rainLabel, rainNum, tempLabel, toTemp, toWind, windLabel } from '../lib/units'
 import { wmo } from '../lib/codes'
 import { fmtDate, locale, t } from '../i18n'
 
@@ -37,16 +37,17 @@ export function TempChart({ rows: cRows, nowT }) {
   )
 }
 
-export function RainChart({ rows, nowT }) {
+export function RainChart({ rows: mmRows, nowT }) {
+  const rows = mmRows.map((r) => ({ ...r, rain: rainNum(r.rain) }))
   return (
     <ResponsiveContainer width="100%" height={220}>
       <ComposedChart data={rows}>
         <CartesianGrid stroke={C.grid} vertical={false} />
         <XAxis dataKey="t" {...ax} tickFormatter={hh} interval={Math.max(0, Math.floor(rows.length / 8))} />
-        <YAxis yAxisId="mm" {...ax} unit="mm" width={44} />
+        <YAxis yAxisId="mm" {...ax} unit={` ${rainLabel()}`} width={60} />
         <YAxis yAxisId="p" orientation="right" {...ax} unit="%" domain={[0, 100]} width={40} />
         <Tooltip {...tip} labelFormatter={hlabel} />
-        <Bar yAxisId="mm" dataKey="rain" name={t('ch.rainmm')} fill={C.cool} radius={[4, 4, 0, 0]} />
+        <Bar yAxisId="mm" dataKey="rain" name={t('ch.rainmm', { u: rainLabel() })} fill={C.cool} radius={[4, 4, 0, 0]} />
         <Line yAxisId="p" type="monotone" dataKey="prob" name={t('ch.prob')} stroke={C.teal} dot={false} strokeWidth={2} />
         {nowT && <ReferenceLine yAxisId="mm" x={nowT} stroke="#fff" strokeDasharray="3 3" />}
       </ComposedChart>
@@ -96,17 +97,17 @@ export function dailyRows(main, days) {
 }
 
 export function DailyChart({ rows: cRows }) {
-  const rows = cRows.map((r) => ({ ...r, hi: r.hi == null ? null : +toTemp(r.hi).toFixed(1), lo: r.lo == null ? null : +toTemp(r.lo).toFixed(1) }))
+  const rows = cRows.map((r) => ({ ...r, rain: rainNum(r.rain), hi: r.hi == null ? null : +toTemp(r.hi).toFixed(1), lo: r.lo == null ? null : +toTemp(r.lo).toFixed(1) }))
   return (
     <ResponsiveContainer width="100%" height={280}>
       <ComposedChart data={rows}>
         <CartesianGrid stroke={C.grid} vertical={false} />
         <XAxis dataKey="t" {...ax} tickFormatter={dd} interval={rows.length > 9 ? 1 : 0} />
         <YAxis yAxisId="t" {...ax} unit="°" width={40} />
-        <YAxis yAxisId="r" orientation="right" {...ax} unit="mm" width={44} />
+        <YAxis yAxisId="r" orientation="right" {...ax} unit={` ${rainLabel()}`} width={60} />
         <Tooltip {...tip} labelFormatter={(x) => fmtDate(x + 'T12:00', { dateStyle: 'full' })} />
         <Legend />
-        <Bar yAxisId="r" dataKey="rain" name={t('ch.rainmm')} fill={C.cool} fillOpacity={0.55} radius={[4, 4, 0, 0]} />
+        <Bar yAxisId="r" dataKey="rain" name={t('ch.rainmm', { u: rainLabel() })} fill={C.cool} fillOpacity={0.55} radius={[4, 4, 0, 0]} />
         <Line yAxisId="t" dataKey="hi" name={`${t('ch.high')} ${tempLabel()}`} stroke={C.hot} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
         <Line yAxisId="t" dataKey="lo" name={`${t('ch.low')} ${tempLabel()}`} stroke={C.violet} strokeWidth={3} dot={{ r: 3 }} type="monotone" />
       </ComposedChart>

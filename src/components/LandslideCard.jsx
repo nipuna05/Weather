@@ -1,6 +1,7 @@
 import { districtName, t, useLang, fmtTime, fmtDateTime } from '../i18n'
 import { districtOf } from '../data/lkdistricts'
 import { nbroActive, caine } from '../lib/landslide'
+import { fmtRain } from '../lib/units'
 
 const COLOR = { low: '#22c55e', watch: '#eab308', elevated: '#f97316', high: '#ef4444', yellow: '#eab308', amber: '#f97316', red: '#ef4444' }
 
@@ -64,8 +65,8 @@ export default function LandslideCard({ loc, model, nbro, nbroErr, isSL, area, o
         <div className="ls-model">
           <h3>🌍 {t('ls.model')}</h3>
           <p><span className="rv-badge" style={{ background: COLOR[model.level] }}>{t('ls.m.' + model.level)}</span> {t('ls.terrain.' + model.terrain)}{model.relief != null ? ` (${Math.round(model.relief)} m)` : ''}</p>
-          <p className="small">{t('ls.rain', { past: Math.round(model.past72), next: Math.round(model.next24) })}
-            {model.ratio >= 0.6 && <> {t('ls.peak', { mm: Math.round(model.mm), D: model.D, th: Math.round(caine(model.D)), when: fmtTime(model.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) })}</>}</p>
+          <p className="small">{t('ls.rain', { past: fmtRain(model.past72, 0), next: fmtRain(model.next24, 0) })}
+            {model.ratio >= 0.6 && <> {t('ls.peak', { mm: fmtRain(model.mm, 0), D: model.D, th: fmtRain(caine(model.D), 0), when: fmtTime(model.peakT, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) })}</>}</p>
           <p className="muted small">{t('ls.modelNote')}</p>
         </div>
       )}

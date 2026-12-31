@@ -1,5 +1,5 @@
 import { LANGS, setLang, t, useLang } from '../i18n'
-import { TEMP, WIND, getTemp, getWind, setTemp, setWind } from '../lib/units'
+import { PRESS, RAIN, TEMP, WIND, getPress, getRain, getTemp, getWind, setPress, setRain, setTemp, setWind } from '../lib/units'
 import { useSaved } from '../lib/saved'
 import { supported } from '../lib/notify'
 import NotifyPanel from './NotifyPanel'
@@ -20,6 +20,14 @@ export default function Settings() {
       <label className="set-row">
         <span>{t('units.wind')}</span>
         <select className="langsel" value={getWind()} onChange={(e) => setWind(e.target.value)}>{Object.entries(WIND).map(([id, u]) => <option key={id} value={id}>{u.label}</option>)}</select>
+      </label>
+      <label className="set-row">
+        <span>{t('units.rain')}</span>
+        <select className="langsel" value={getRain()} onChange={(e) => setRain(e.target.value)}>{Object.entries(RAIN).map(([id, u]) => <option key={id} value={id}>{u.label}</option>)}</select>
+      </label>
+      <label className="set-row">
+        <span>{t('units.press')}</span>
+        <select className="langsel" value={getPress()} onChange={(e) => setPress(e.target.value)}>{Object.entries(PRESS).map(([id, u]) => <option key={id} value={id}>{u.label}</option>)}</select>
       </label>
       <label className="set-row">
         <span>{t('set.lang')}</span>

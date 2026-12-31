@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t, useLang, fmtTime } from '../i18n'
 import { analyseNowcast, fetchNowcast, HOURS } from '../lib/nowcast'
+import { fmtRain } from '../lib/units'
 
 // "Rain starts in 12 min" card: the question people check a weather app for most.
 export default function Nowcast({ lat, lon }) {
@@ -27,7 +28,7 @@ export default function Nowcast({ lat, lon }) {
       <h2>{t('nc.title')}</h2>
       <p className="nc-head"><b>{head[0]}</b>{head[1] && <> · {head[1]}</>}</p>
       <div className="nc-bars" role="img" aria-label={t('nc.title')}>
-        {a.bars.map((b, i) => <span key={i} className={'nc-bar' + (b.mm >= 0.1 ? ' wet' : '')} style={{ height: Math.max(4, Math.round((b.mm / max) * 100)) + '%' }} title={`${fmtTime(b.t, { hour: '2-digit', minute: '2-digit' })} · ${b.mm.toFixed(1)} mm`} />)}
+        {a.bars.map((b, i) => <span key={i} className={'nc-bar' + (b.mm >= 0.1 ? ' wet' : '')} style={{ height: Math.max(4, Math.round((b.mm / max) * 100)) + '%' }} title={`${fmtTime(b.t, { hour: '2-digit', minute: '2-digit' })} · ${fmtRain(b.mm)}`} />)}
       </div>
       <div className="nc-axis"><span>{t('nc.now')}</span><span>+3 h</span></div>
       <small className="muted">{a.hires ? t('nc.hires') : t('nc.interp')}</small>

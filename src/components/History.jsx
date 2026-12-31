@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fmtDate, fmtNum, t, useLang } from '../i18n'
 import { fetchHistory } from '../lib/history'
-import { fmtDTemp, fmtTemp, sgnDTemp, tempLabel, toTemp } from '../lib/units'
+import { fmtDTemp, fmtRain, fmtTemp, rainLabel, rainNum, sgnDTemp, sgnRain, tempLabel, toTemp } from '../lib/units'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ax, tip, C } from './Charts'
 
 const f1 = (v, u = '') => (v == null ? '–' : `${v.toFixed(1)}${u}`)
@@ -13,10 +13,11 @@ function Delta({ v, kind, unit = '', digits = 1 }) {
   if (v == null || Number.isNaN(v)) return <span className="muted">–</span>
   const small = kind === 'temp' ? Math.abs(v) < 0.3 : Math.abs(v) < 1
   const cls = small ? 'd0' : kind === 'temp' ? (v > 0 ? 'dw' : 'dc') : v > 0 ? 'dc' : 'dw'
-  const shown = kind === 'temp' ? sgnDTemp(v, digits) : `${sgn(v, digits)}${unit}` // v is a °C difference here
+  const shown = kind === 'temp' ? sgnDTemp(v, digits) : unit === ' mm' ? sgnRain(v, digits) : `${sgn(v, digits)}${unit}` // v is a °C / mm difference here
   return <span className={'delta ' + cls}>{v > 0 && !small ? '▲' : v < 0 && !small ? '▼' : '≈'} {shown}</span>
 }
 
+const show = (v, kind, u) => (kind === 'temp' ? fmtTemp(v, 1) : u === ' mm' ? fmtRain(v, 1) : f1(v, u))
 function Table({ w, cols }) {
   const rows = [
     ['hist.avgTemp', (s) => s?.mean, '°C', 'temp'], ['hist.avgMax', (s) => s?.max, '°C', 'temp'], ['hist.avgMin', (s) => s?.min, '°C', 'temp'],
@@ -26,8 +27,8 @@ function Table({ w, cols }) {
     <div className="scroll"><table className="cmp">
       <thead><tr><th></th><th>{t('hist.thisPeriod')}</th>{cols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
       <tbody>{rows.map(([k, get, u, kind]) => (
-        <tr key={k}><td>{t(k)}</td><td><b>{kind === 'temp' ? fmtTemp(get(w.now), 1) : f1(get(w.now), u)}</b></td>
-          {cols.map((c) => { const o = get(w[c.key]); const cur = get(w.now); return <td key={c.key}>{kind === 'temp' ? fmtTemp(o, 1) : f1(o, u)} <Delta v={cur != null && o != null ? cur - o : null} kind={kind} unit={u} /></td> })}
+        <tr key={k}><td>{t(k, { one: fmtRain(1, 0) })}</td><td><b>{show(get(w.now), kind, u)}</b></td>
+          {cols.map((c) => { const o = get(w[c.key]); const cur = get(w.now); return <td key={c.key}>{show(o, kind, u)} <Delta v={cur != null && o != null ? cur - o : null} kind={kind} unit={u} /></td> })}
         </tr>))}</tbody>
     </table></div>
   )
@@ -90,7 +91,7 @@ export default function History({ loc, main, tick }) {
             <p className="muted small">{dd(month.label[0])} – {dd(month.label[1])}</p>
             {month.lastYear.mean != null && month.now.mean != null && (
               <p className="lead">{t('hist.sumTemp', { n: month.now.n, d: `${sgnDTemp(month.now.mean - month.lastYear.mean)} ${tempWord(month.now.mean - month.lastYear.mean)}`, a: fmtTemp(month.now.mean, 1), b: fmtTemp(month.lastYear.mean, 1) })}
-                {month.lastYear.rain != null && <> {t('hist.sumRain', { a: f1(month.now.rain, ' mm'), b: f1(month.lastYear.rain, ' mm'), d: rainWord(month.now.rain - month.lastYear.rain) })}</>}</p>
+                {month.lastYear.rain != null && <> {t('hist.sumRain', { a: fmtRain(month.now.rain), b: fmtRain(month.lastYear.rain), d: rainWord(month.now.rain - month.lastYear.rain) })}</>}</p>
             )}
             <Table w={month} cols={[{ key: 'lastYear', label: t('hist.lastYear') }, { key: 'base5', label: t('hist.base5') }]} />
             <h3 className="sub">{t('hist.chartMonth')}</h3>
@@ -108,10 +109,10 @@ export default function History({ loc, main, tick }) {
             </ResponsiveContainer>
             <h3 className="sub">{t('hist.chartRain')}</h3>
             <ResponsiveContainer width="100%" height={200}>
-              <ComposedChart data={h.series30}>
+              <ComposedChart data={h.series30.map((r) => ({ ...r, rain: rainNum(r.rain), rainLY: rainNum(r.rainLY) }))}>
                 <CartesianGrid stroke={C.grid} vertical={false} />
                 <XAxis dataKey="d" {...ax} tickFormatter={dd} interval={4} />
-                <YAxis {...ax} unit="mm" width={44} />
+                <YAxis {...ax} unit={` ${rainLabel()}`} width={60} />
                 <Tooltip {...tip} labelFormatter={dd} />
                 <Legend />
                 <Bar dataKey="rain" name={t('hist.thisPeriod')} fill={C.cool} radius={[4, 4, 0, 0]} />
