@@ -1,6 +1,6 @@
 {
  "source": "Japan Meteorological Agency",
- "landslideTime": "2026-12-31T22:03:44Z",
+ "landslideTime": "2027-01-01T02:39:59Z",
  "regions": {
   "140000": {
    "t": "2026-12-25T09:03:38Z",
@@ -10,11 +10,52 @@
    "items": []
   },
   "150000": {
-   "t": "2026-12-30T07:35:53Z",
+   "t": "2027-01-01T01:19:04Z",
    "office": "新潟地方気象台",
    "title": "新潟県土砂災害警報・注意報",
-   "headline": "注意報を解除します。",
-   "items": []
+   "headline": "中越、上越では、土砂災害に注意してください。",
+   "items": [
+    {
+     "code": "1520200",
+     "name": "長岡市",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Nagaoka City"
+    },
+    {
+     "code": "1520500",
+     "name": "柏崎市",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Kashiwazaki City"
+    },
+    {
+     "code": "1522200",
+     "name": "上越市",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Joetsu City"
+    },
+    {
+     "code": "1540500",
+     "name": "出雲崎町",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Izumozaki Town"
+    },
+    {
+     "code": "1550400",
+     "name": "刈羽村",
+     "kind": "レベル２土砂災害注意報",
+     "status": "発表",
+     "level": 2,
+     "en": "Kariwa Village"
+    }
+   ]
   },
   "180000": {
    "t": "2026-12-29T07:08:58Z",
@@ -31,28 +72,11 @@
    "items": []
   },
   "050000": {
-   "t": "2026-12-31T22:03:44Z",
+   "t": "2027-01-01T02:39:59Z",
    "office": "秋田地方気象台",
    "title": "秋田県土砂災害警報・注意報",
-   "headline": "沿岸では、土砂災害に注意してください。",
-   "items": [
-    {
-     "code": "0520600",
-     "name": "男鹿市",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Oga City"
-    },
-    {
-     "code": "0534800",
-     "name": "三種町",
-     "kind": "レベル２土砂災害注意報",
-     "status": "発表",
-     "level": 2,
-     "en": "Mitane Town"
-    }
-   ]
+   "headline": "注意報を解除します。",
+   "items": []
   }
  }
 }
